@@ -75,6 +75,10 @@
 
   /** 530-640: sprite set-up (synchronous, used for the first frame too). */
   function setupSprites() {
+    // EXTENDED: stacking order, front to back. Pupils (3, 4) over the eye rings; the
+    // spider, cat, monsters, ghost and candy (3, 4, 6, 7, 8) in front of the eye
+    // rings (1, 2); the witch (5) at the back. Same as renumbering the sprites.
+    vic.spriteOrder = [3, 4, 6, 7, 8, 1, 2, 5];
     spr.loadData();                                             // 530 GOSUB 2550
     gfx.color(0, 1); gfx.color(4, 1);                           // 560
     vic.graphicMode = 3;                                        // 570 SCNCLR0:GRAPHIC3,0
@@ -144,6 +148,8 @@
 
   // 1410-1610: spider drops down, eyes follow it, spider climbs back up chirping
   async function spider() {
+    // EXTENDED: sprites 6-7 are shared with the cat and monsters, so reload the spider shapes
+    spr.setData(6, spr.slot(6)); spr.setData(7, spr.slot(7));
     await vol(3); const h = R(250) + 60;                        // 1420
     await movspr(6, h, 0); await movspr(7, h, 0);               // 1430-1440
     await sprite(6, 1, 13, 0); await sprite(7, 0, 13, 0);       // 1450-1460
@@ -367,6 +373,157 @@
     await glide(1000, 1, 0);
   }
 
+  // Watch Witch: the eyes follow the witch for a random 10-20 seconds (they hold
+  // still while she is off screen), then glide back to the centre.
+  async function watchWitch() {
+    const ms = 10000 + Math.floor(Math.random() * 10001);
+    fx.trackSprite(5);
+    const t0 = sched.vt;
+    while (sched.vt - t0 < ms) await cost(100);
+    await eyesBackHome();
+  }
+
+  // ---- shapes from sprite-art.js ----
+  const ART = H.SPRITE_ART;
+  const CAT_FRAMES = ART.catWalk.map((f) => [spr.fromArt(f, 0), spr.fromArt(f, 24)]);
+  const WALKERS = [
+    { name: 'mummy', top: spr.fromArt(ART.mummyTop), legs: ART.mummyLegs.map((f) => spr.fromArt(f)),
+      topColor: 8, legColor: 8 },                       // yellow
+    { name: "Frankenstein's monster", top: spr.fromArt(ART.monsterTop), legs: ART.monsterLegs.map((f) => spr.fromArt(f)),
+      topColor: 6, legColor: 10 },                      // green body, brown trousers
+  ];
+  const CANDY_SHAPES = [ART.lollipop, ART.roundCandy, ART.stickCandy].map((a) => spr.fromArt(a));
+  const CANDY_COLORS = [3, 8, 6, 15, 5];               // red, yellow, green, (light) blue, purple
+  const CANDY_SPRITES = [3, 4, 6, 7, 8];               // the eye rings (1, 2) and witch (5) keep theirs
+
+  const GROUND_Y = 229;                                 // sprite y with its bottom row on the last screen line
+  const OFF_RIGHT = 344;                                // sprite x just past the right edge
+
+  /** True once a walker has been seen and both of its sprites have left the screen. */
+  function makeExitWatch(a, b) {
+    let seen = false;
+    return () => {
+      const vis = vic.spriteInWindow(vic.sprites[a]) || vic.spriteInWindow(vic.sprites[b]);
+      if (vis) seen = true;
+      return seen && !vis;
+    };
+  }
+
+  /** Start two sprites moving left together (set in the same instant so they never drift apart). */
+  function walkLeft(a, b, speed) {
+    spr.movsprAngle(a, 270, speed);
+    spr.movsprAngle(b, 270, speed);
+  }
+
+  function stopWalkers(a, b) {
+    spr.movsprAngle(a, 0, 0); spr.movsprAngle(b, 0, 0);
+    spr.sprite(a, 0); spr.sprite(b, 0);
+  }
+
+  // Black cat: a dark grey cat (two sprites wide) walks right to left along the
+  // bottom of the screen, faster than the witch but slower than the ghost.
+  // The eyes follow it.
+  async function blackCat() {
+    const CAT_SPEED = 2;                                // MOVSPR speed: 1 pixel per jiffy
+    const FRAME_MS = 130;                               // walk-cycle frame every ~8 pixels
+    const setFrame = (f) => { spr.setData(6, CAT_FRAMES[f][0]); spr.setData(7, CAT_FRAMES[f][1]); };
+    setFrame(0);
+    await sprite(6, 0, 12, 0, 0, 0, 0); await sprite(7, 0, 12, 0, 0, 0, 0);   // dark grey, in front
+    spr.movspr(6, OFF_RIGHT, GROUND_Y); spr.movspr(7, OFF_RIGHT + 24, GROUND_Y);
+    await sprite(6, 1); await sprite(7, 1);
+    fx.trackSprite(6, 24);                              // look at the middle of the cat
+    walkLeft(6, 7, CAT_SPEED);
+    const gone = makeExitWatch(6, 7);
+    const t0 = sched.vt;
+    for (let f = 0; !gone() && sched.vt - t0 < 20000; f = (f + 1) % 4) {
+      setFrame(f);
+      await cost(FRAME_MS);
+    }
+    stopWalkers(6, 7);
+    await eyesBackHome();
+  }
+
+  // Mummy or Frankenstein's monster (picked at random): two sprites tall, walks
+  // right to left along the bottom at the witch's speed while the eyes look
+  // around at half the speed of SHIFTY EYES.
+  async function mummyOrMonster() {
+    const m = WALKERS[R(2) - 1];
+    const WALK_SPEED = 1;                               // same as the witch
+    const FRAME_MS = 270;                               // leg frame every ~8 pixels
+    const LOOK_STEP_MS = 58;                            // one eye pixel per 58 ms (half of shifty eyes)
+    spr.setData(6, m.top); spr.setData(7, m.legs[0]);
+    await sprite(6, 0, m.topColor, 0, 0, 0, 0); await sprite(7, 0, m.legColor, 0, 0, 0, 0);
+    spr.movspr(6, OFF_RIGHT, GROUND_Y - 21); spr.movspr(7, OFF_RIGHT, GROUND_Y);
+    await sprite(6, 1); await sprite(7, 1);
+    walkLeft(6, 7, WALK_SPEED);
+    const gone = makeExitWatch(6, 7);
+    const t0 = sched.vt;
+    let frame = 0, nextFrame = sched.vt + FRAME_MS;
+    let tx = EYE.homeX, ty = EYE.homeY, holdUntil = 0;
+    while (!gone() && sched.vt - t0 < 30000) {
+      if (sched.vt >= nextFrame) {
+        frame = (frame + 1) % 4;
+        spr.setData(7, m.legs[frame]);
+        nextFrame += FRAME_MS;
+      }
+      const ex = spr.rsppos(1, 0), ey = spr.rsppos(1, 1);
+      if (ex === tx && ey === ty) {
+        if (sched.vt >= holdUntil) {                    // pick somewhere new to look
+          tx = EYE.minX + R(EYE.maxX - EYE.minX + 1) - 1;
+          ty = EYE.minY + R(EYE.maxY - EYE.minY + 1) - 1;
+          holdUntil = sched.vt + 300 + R(700);
+        }
+        await cost(LOOK_STEP_MS);
+      } else {
+        const t = sched.vt;
+        await setEyes(ex + Math.sign(tx - ex), ey + Math.sign(ty - ey));
+        await cost(Math.max(0, LOOK_STEP_MS - (sched.vt - t)));
+        if (ex + Math.sign(tx - ex) === tx && ey + Math.sign(ty - ey) === ty) holdUntil = sched.vt + 300 + R(700);
+      }
+    }
+    stopWalkers(6, 7);
+    await eyesBackHome();
+  }
+
+  // Candy: five pieces (one of each colour, random shapes) fall from just above
+  // the top of the screen, each taking a different 3-6 s to fall, at random x
+  // positions within the middle 80% of the screen.
+  async function candy() {
+    const DISP_TOP = 50, DISP_BOTTOM = 250;             // sprite y range of the display window
+    const startY = DISP_TOP - 21;                       // just above the top edge
+    const fall = DISP_BOTTOM - startY;
+    const times = [3, 3.75, 4.5, 5.25, 6];              // five different fall times (s)
+    for (let i = times.length - 1; i > 0; i--) {        // shuffle which candy gets which
+      const j = Math.floor(Math.random() * (i + 1));
+      [times[i], times[j]] = [times[j], times[i]];
+    }
+    const minX = 24 + 32, maxX = 24 + 288 - 24;         // keep the whole piece inside the middle 80%
+    const pieces = CANDY_SPRITES.map((n, i) => ({
+      n, ms: times[i] * 1000, x: minX + Math.floor(Math.random() * (maxX - minX + 1)), done: false,
+    }));
+    for (const p of pieces) {
+      spr.setData(p.n, CANDY_SHAPES[R(3) - 1]);
+      spr.movspr(p.n, p.x, startY);
+      await sprite(p.n, 1, CANDY_COLORS[pieces.indexOf(p)], 0, 0, 0, 0);
+    }
+    const t0 = sched.vt;
+    while (pieces.some((p) => !p.done)) {
+      const t = sched.vt - t0;
+      for (const p of pieces) {
+        if (p.done) continue;
+        const y = startY + (fall * t) / p.ms;
+        if (y >= DISP_BOTTOM) { p.done = true; await sprite(p.n, 0); }
+        else await movspr(p.n, p.x, Math.round(y));
+      }
+      await cost(T.STMT);
+    }
+    // give the pupils back their shape, settings and place on the eye rings
+    spr.setData(3, spr.slot(3)); spr.setData(4, spr.slot(4));
+    spr.sprite(3, 0, 11, 0, 0, 0, 0); spr.sprite(4, 0, 11, 0, 0, 0, 0);
+    spr.movspr(3, spr.rsppos(1, 0), spr.rsppos(1, 1));
+    spr.movspr(4, spr.rsppos(2, 0), spr.rsppos(2, 1));
+  }
+
   // ---------------------------------------------------------------------------
   // Main program
   // ---------------------------------------------------------------------------
@@ -379,6 +536,8 @@
     ['ghost', ghost], ['shifty eyes', shiftyEyes], ['red blink', redBlink],               // 940-960
     ['eyes up', eyesUp], ['eyes normal', eyesNormal], ['eyes down', eyesDown],            // 970-990
     ['dizzy', dizzy], ['cross-eyed', crossEyed],                                          // EXTENDED
+    ['black cat', blackCat], ['mummy or monster', mummyOrMonster], ['candy', candy],
+    ['Watch Witch', watchWitch],
   ];
 
   // 660-790: the opening sequence runs each animation once, in the original order,
@@ -390,6 +549,8 @@
     ['eyes up', eyesUp], ['eyes down', eyesDown], ['eyes normal', eyesNormal],
     ['ghost', ghost], ['red blink', redBlink],
     ['dizzy', dizzy], ['cross-eyed', crossEyed],
+    ['black cat', blackCat], ['mummy or monster', mummyOrMonster], ['candy', candy],
+    ['Watch Witch', watchWitch],
   ];
 
   /** Run the program. onRoutine(name) is called as each routine starts (for the status line). */

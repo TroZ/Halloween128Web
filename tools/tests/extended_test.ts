@@ -6,8 +6,8 @@ import { assert, assertEquals } from "jsr:@std/assert@1";
 import { EXTENDED, load } from "./lib/load.ts";
 import { checkSaneState, OPENING, runProgram } from "./lib/run.ts";
 
-const EXT_OPENING = [...OPENING, "dizzy", "cross-eyed"];
-const EYE_ROUTINES = ["spider", "ghost", "dizzy", "cross-eyed"];
+const EXT_OPENING = [...OPENING, "dizzy", "cross-eyed", "black cat", "mummy or monster", "candy", "Watch Witch"];
+const EYE_ROUTINES = ["spider", "ghost", "dizzy", "cross-eyed", "black cat", "mummy or monster", "Watch Witch"];
 
 // ---------------------------------------------------------------------------
 // Sprite mirroring
@@ -156,10 +156,10 @@ Deno.test("extended: opening runs the original routines in order, then the new o
   assertEquals(steps.map((s) => s.name), EXT_OPENING);
 });
 
-Deno.test("extended: random loop eventually picks all 19 routines", async () => {
+Deno.test("extended: random loop eventually picks all 23 routines", async () => {
   const { steps } = await runProgram(EXTENDED, 7, 400);
   const names = new Set(steps.slice(EXT_OPENING.length).map((s) => s.name));
-  assertEquals(names.size, 19, `only saw: ${[...names].join(", ")}`);
+  assertEquals(names.size, 23, `only saw: ${[...names].join(", ")}`);
 });
 
 Deno.test("extended: machine is back in a sane state after every routine, eyes centred (200 routines, 3 seeds)", async () => {

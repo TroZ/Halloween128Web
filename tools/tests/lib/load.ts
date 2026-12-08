@@ -16,7 +16,7 @@ export const ENGINE = [
 ];
 
 export const CLASSIC = [...ENGINE, "classic/js/halloween.js"];
-export const EXTENDED = [...ENGINE, "extended/js/effects.js", "extended/js/halloween.js"];
+export const EXTENDED = [...ENGINE, "extended/js/sprite-art.js", "extended/js/effects.js", "extended/js/halloween.js"];
 
 // deno-lint-ignore no-explicit-any
 export type H128 = any;

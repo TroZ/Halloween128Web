@@ -48,6 +48,22 @@
     return SPRITE_DATA.slice((n - 1) * 64, (n - 1) * 64 + 63);
   };
 
+  /**
+   * Convert text art (21 rows, "#" = pixel) into 63 sprite bytes, taking the
+   * 24 columns starting at `col0` (so wide art can span several sprites).
+   */
+  spr.fromArt = function (rows, col0 = 0) {
+    if (rows.length !== 21) throw new Error(`sprite art needs 21 rows, got ${rows.length}`);
+    const out = new Array(63).fill(0);
+    for (let y = 0; y < 21; y++) {
+      if (rows[y].length < col0 + 24) throw new Error(`sprite art row ${y} is too short for columns ${col0}-${col0 + 23}`);
+      for (let x = 0; x < 24; x++) {
+        if (rows[y][col0 + x] !== '.' && rows[y][col0 + x] !== ' ') out[y * 3 + (x >> 3)] |= 0x80 >> (x & 7);
+      }
+    }
+    return out;
+  };
+
   /** Replace a sprite's shape (like POKEing a different data block). */
   spr.setData = function (n, bytes) {
     vic.sprites[n].data.set(bytes.slice(0, 63));

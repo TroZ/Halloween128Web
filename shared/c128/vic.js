@@ -53,6 +53,11 @@
     bmCol: new Uint8Array(BM_W * BM_H),     // palette colour of each pixel (sources 1-3)
     sprites: [null],                        // 1-based like BASIC
     spriteMC: [1, 2],                       // shared sprite multicolours ($D025, $D026)
+    // Sprite-to-sprite priority, highest first. The VIC-II always puts lower-numbered
+    // sprites in front; a C128 program that wants a different stacking simply uses
+    // different sprite numbers. Changing this order is equivalent to that
+    // renumbering (Classic keeps the hardware order 1-8).
+    spriteOrder: [1, 2, 3, 4, 5, 6, 7, 8],
   };
 
   for (let n = 1; n <= 8; n++) {
@@ -140,9 +145,14 @@
     const out = new Uint32Array(img.data.buffer);
     out.fill(PAL32[vic.border]);
 
-    // Sprites: draw 8..1 so lower-numbered sprites win (VIC sprite priority).
+    // Sprites: draw lowest priority first so higher-priority sprites win. Note the VIC
+    // quirk this keeps: a higher-priority sprite that is hidden behind the bitmap still
+    // blocks lower-priority sprites at those pixels.
     sprCol.fill(-1);
-    for (let n = 8; n >= 1; n--) if (vic.sprites[n].on) drawSprite(vic.sprites[n]);
+    for (let i = 7; i >= 0; i--) {
+      const s = vic.sprites[vic.spriteOrder[i]];
+      if (s.on) drawSprite(s);
+    }
 
     const bg = vic.background;
     const bitmap = vic.graphicMode === 3;

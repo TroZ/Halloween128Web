@@ -51,6 +51,54 @@ export const SCENES: Record<string, Scene> = {
     },
   },
 
+  /** Extended: black cat and Frankenstein's monster on the bottom line, mummy beside them. */
+  "extended-walkers": {
+    files: EXTENDED,
+    setup: (H) => {
+      H.initScreen();
+      const A = H.SPRITE_ART, f = H.spr.fromArt;
+      // cat (sprites 6+7)
+      H.spr.setData(6, f(A.catWalk[0], 0)); H.spr.setData(7, f(A.catWalk[0], 24));
+      H.spr.sprite(6, 1, 12, 0, 0, 0, 0); H.spr.sprite(7, 1, 12, 0, 0, 0, 0);
+      H.spr.movspr(6, 70, 229); H.spr.movspr(7, 94, 229);
+      // monster (sprites 3+4, borrowing the pupils for this picture)
+      H.spr.setData(3, f(A.monsterTop)); H.spr.setData(4, f(A.monsterLegs[0]));
+      H.spr.sprite(3, 1, 6, 0, 0, 0, 0); H.spr.sprite(4, 1, 10, 0, 0, 0, 0);
+      H.spr.movspr(3, 230, 208); H.spr.movspr(4, 230, 229);
+      // mummy upper body only (sprite 8) to show the face and wrappings
+      H.spr.setData(8, f(A.mummyTop));
+      H.spr.sprite(8, 1, 8, 0, 0, 0, 0); H.spr.movspr(8, 300, 208);
+    },
+  },
+
+  /** Extended: the five candies falling. */
+  "extended-candy": {
+    files: EXTENDED,
+    setup: (H) => {
+      H.initScreen();
+      const A = H.SPRITE_ART, f = H.spr.fromArt;
+      const shapes = [A.lollipop, A.roundCandy, A.stickCandy, A.lollipop, A.roundCandy];
+      const colors = [3, 8, 6, 15, 5];
+      [3, 4, 6, 7, 8].forEach((n, i) => {
+        H.spr.setData(n, f(shapes[i]));
+        H.spr.sprite(n, 1, colors[i], 0, 0, 0, 0);
+        H.spr.movspr(n, 70 + i * 52, 60 + ((i * 47) % 150));
+      });
+    },
+  },
+
+  /** Extended: spider over the left eye and a lollipop over the right eye (both must be on top). */
+  "extended-overlap": {
+    files: EXTENDED,
+    setup: (H) => {
+      H.initScreen();
+      H.spr.setData(6, H.spr.slot(6));
+      H.spr.sprite(6, 1, 13, 0); H.spr.movspr(6, 122, 140);
+      H.spr.setData(8, H.spr.fromArt(H.SPRITE_ART.lollipop));
+      H.spr.sprite(8, 1, 3, 0, 0, 0, 0); H.spr.movspr(8, 222, 136);
+    },
+  },
+
   /** Extended: witch flying left and ghost flying right (mirrored shapes), eyes looking at the ghost. */
   "extended-mirrored": {
     files: EXTENDED,

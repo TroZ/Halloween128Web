@@ -100,11 +100,15 @@
 
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-  /** Eye position that looks toward sprite n, or null while it is off screen. */
-  function lookAtSprite(n) {
+  /**
+   * Eye position that looks toward sprite n, or null while it is off screen.
+   * centerX: pixels from the sprite's left edge to look at (default: its middle;
+   * 24 looks between two sprites placed side by side, like the cat).
+   */
+  function lookAtSprite(n, centerX) {
     const s = vic.sprites[n];
     if (!vic.spriteInWindow(s)) return null;
-    const cx = vic.spriteScreenX(s) + (s.xexp ? 24 : 12);
+    const cx = vic.spriteScreenX(s) + (centerX ?? (s.xexp ? 24 : 12));
     const cy = (Math.floor(s.y) & 255) - 50 + (s.yexp ? 21 : 10.5);
     const dx = cx - EYES_MID_X, dy = cy - EYES_MID_Y;
     const x = EYES.homeX + clamp(Math.round(dx / 14), EYES.minX - EYES.homeX, EYES.maxX - EYES.homeX);
@@ -134,9 +138,9 @@
   }
 
   /** Start following sprite n (eyes hold still while it is off screen). */
-  fx.trackSprite = function (n) {
+  fx.trackSprite = function (n, centerX) {
     ensureTrackerHook();
-    tracker.target = () => lookAtSprite(n);
+    tracker.target = () => lookAtSprite(n, centerX);
   };
 
   /** Steer the eyes back to their centre position. */
