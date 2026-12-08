@@ -553,13 +553,25 @@
     ['Watch Witch', watchWitch],
   ];
 
+  // EXTENDED: the playlist dialog can turn off the routines that play music
+  // (H.options.noMusicRoutines), so they don't clash with your own songs.
+  const MUSIC_ROUTINES = new Set(['Mountain King (slow)', 'Mountain King', 'random spooky music', 'alarm']);
+  H.options = H.options || { noMusicRoutines: false };
+  const allowed = ([name]) => !(H.options.noMusicRoutines && MUSIC_ROUTINES.has(name));
+  H.MUSIC_ROUTINES = MUSIC_ROUTINES;
+
   /** Run the program. onRoutine(name) is called as each routine starts (for the status line). */
   H.run = async function (onRoutine = () => {}) {
     setupSprites();
     fx.startWitch();      // 640 MOVSPR5,90#1 - EXTENDED: witch may pause or fly back left
-    for (const [name, fn] of OPENING) { onRoutine(name); await fn(); await cost(T.STMT); }
+    for (const routine of OPENING) {
+      if (!allowed(routine)) continue;
+      const [name, fn] = routine;
+      onRoutine(name); await fn(); await cost(T.STMT);
+    }
     for (;;) {                                                  // 810-990
-      const [name, fn] = ROUTINES[R(ROUTINES.length) - 1];
+      const pool = H.options.noMusicRoutines ? ROUTINES.filter(allowed) : ROUTINES;
+      const [name, fn] = pool[R(pool.length) - 1];
       onRoutine(name);
       await fn();
       await cost(T.STMT);

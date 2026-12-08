@@ -24,6 +24,18 @@ Click or press Enter once the page is loaded.
 
 Keys: **M** mute, **F** fullscreen.
 
+### Your own music (Extended)
+
+The Extended version can play your own Halloween songs in the background, with
+optional spooky sound effects between them. No music is included: put songs in
+`songs/` (sub-folders are fine) and short sound effects in `sfx/`, then run the
+script in `songs/` (`make-playlist.bat` on Windows, `make-playlist.command` on
+macOS, `python3 make-playlist.py` on Linux). See `songs/README.txt`.
+
+The **Playlist** button chooses and edits the playlist that plays: All Songs, a
+Custom Playlist (the only one saved in the browser), or one per folder. Keys:
+**Space** pause music, **N** next song, **P** playlist.
+
 ## Project layout
 
 ```
@@ -32,6 +44,8 @@ classic/          the Classic version (classic/js/halloween.js is the ported BAS
 extended/         the Extended version (its own copy of the program + js/effects.js helpers)
 shared/c128/      virtual C128: VIC-II video, BASIC 7.0 graphics and sprite commands, SID sound, timing
 shared/ui/        page controls and styles shared by all versions
+songs/            your music for Extended (not in git) and the scripts that list it
+sfx/              your sound effects for Extended (not in git)
 docs/             detokenized BASIC listing, analysis, reference screenshots, ideas
 orig/             the original disk image (HALOWEEN.D64)
 tools/            tests and the scene renderer

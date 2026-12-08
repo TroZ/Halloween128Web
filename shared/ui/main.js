@@ -42,6 +42,7 @@
     sid.init();
     sched.start();
     requestAnimationFrame(frame);
+    if (H.onStart) H.onStart();     // opt-in hook (Extended: start the music)
     H.run((name) => { status.textContent = name; }).catch((e) => {
       console.error(e);
       status.textContent = 'error: ' + e.message;
@@ -52,18 +53,21 @@
 
   function setMuted(m) {
     sid.setMuted(m);
+    if (H.onMuted) H.onMuted(m);    // opt-in hook (Extended: mute the music too)
     muteBtn.textContent = m ? 'Unmute' : 'Mute';
     muteBtn.setAttribute('aria-pressed', String(m));
   }
   muteBtn.addEventListener('click', () => setMuted(!sid.muted));
 
   fullBtn.addEventListener('click', () => {
-    const el = document.getElementById('monitor');
+    // a page can wrap the picture and more (Extended: its music player) in #stage to keep them in fullscreen
+    const el = document.getElementById('stage') || document.getElementById('monitor');
     if (document.fullscreenElement) document.exitFullscreen();
     else if (el.requestFullscreen) el.requestFullscreen();
   });
 
   document.addEventListener('keydown', (e) => {
+    if (document.querySelector('dialog[open]') || e.ctrlKey || e.altKey || e.metaKey) return;
     if (!started && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); start(); }
     else if (e.key === 'm' || e.key === 'M') setMuted(!sid.muted);
     else if (e.key === 'f' || e.key === 'F') fullBtn.click();
