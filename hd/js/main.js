@@ -71,6 +71,7 @@
     await useTheme(list.some((t) => t.folder === saved) ? saved : 'base');
   }
   themeSel.addEventListener('change', () => { useTheme(themeSel.value); themeSel.blur(); });
+  document.getElementById('configure').addEventListener('click', () => H.configure.open());
 
   // ---- start ----
   let started = false;
@@ -114,6 +115,7 @@
     if (!started && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); start(); }
     else if (e.key === 'm' || e.key === 'M') setMuted(!sid.muted);
     else if (e.key === 'f' || e.key === 'F') fullBtn.click();
+    else if (e.key === 'c' || e.key === 'C') H.configure.open();
   });
 
   // ?routine=name repeats just that routine

@@ -66,4 +66,21 @@ SETTINGS
   A theme's settings (where the eyes are, how fast each animation runs, which
   way each sprite faces, ...) are kept in theme.json (and theme.js, the same
   settings for pages opened from disk) in the theme's folder. The Configure
-  Theme button in the HD version makes these files for you.
+  Theme button in the HD version (or the C key) makes these files for you:
+
+    Eyes              drag a blue box over each eye hole: the eye's centre
+                      moves within it. Drag the cross to where the eyes rest.
+    Animation         frames per second, square (blocky) or smooth pixels,
+                      and for each sprite: a new frame every 1-4 frames
+                      ("on ones" ... "on fours"), which way it was drawn
+                      facing, and whether the ghost and candy are tinted
+    Sounds and Candy  what the theme's files give, with buttons to play them
+    Save              Chrome and Edge can save theme.json and theme.js
+                      straight into the theme's folder (choose the folder
+                      when asked). Other browsers: download both files and
+                      put them in the folder yourself.
+
+  Changes show on the pumpkin at once, but last only until the page is
+  reloaded unless they are saved. After saving, run make-themes again.
+
+  A theme without eye settings uses base's eye places, scaled to its pumpkin.

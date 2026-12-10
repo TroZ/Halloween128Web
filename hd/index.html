@@ -21,7 +21,7 @@
       <div class="left">
         <label for="theme" class="visually-hidden">Theme</label>
         <select id="theme" title="Theme"></select>
-        <button id="configure" type="button" title="Configure the theme (coming soon)" disabled>Configure Theme</button>
+        <button id="configure" type="button" title="Configure the theme (C)">Configure Theme</button>
         <span id="status" aria-live="polite"></span>
       </div>
       <div id="player" role="toolbar" aria-label="Music">
@@ -87,6 +87,81 @@
     </footer>
   </dialog>
 
+  <dialog id="theme-dialog" aria-labelledby="td-heading">
+    <header>
+      <h2 id="td-heading">Configure Theme: <span id="td-name"></span></h2>
+      <button type="button" class="x" data-close aria-label="Close">&#x2715;</button>
+    </header>
+    <div class="td-tabs" role="tablist">
+      <button type="button" role="tab" data-tab="eyes" aria-selected="true">Eyes</button>
+      <button type="button" role="tab" data-tab="anim" aria-selected="false">Animation</button>
+      <button type="button" role="tab" data-tab="sounds" aria-selected="false">Sounds and Candy</button>
+      <button type="button" role="tab" data-tab="save" aria-selected="false">Save</button>
+    </div>
+
+    <section class="td-panel" data-panel="eyes" role="tabpanel">
+      <p class="td-help">Drag the blue boxes (or their corners and edges) to where each eye moves. The cross is where
+        the eyes rest; drag it too. The eye moves its centre anywhere inside its box (except when the pumpkin vanishes).</p>
+      <div class="td-eyes-view"><canvas id="td-eyes-canvas"></canvas></div>
+      <div class="td-eye-fields">
+        <fieldset><legend>Left eye</legend>
+          <label>x <input type="number" data-eye="left" data-k="x" step="1"></label>
+          <label>y <input type="number" data-eye="left" data-k="y" step="1"></label>
+          <label>width <input type="number" data-eye="left" data-k="w" step="1" min="1"></label>
+          <label>height <input type="number" data-eye="left" data-k="h" step="1" min="1"></label>
+        </fieldset>
+        <fieldset><legend>Right eye</legend>
+          <label>x <input type="number" data-eye="right" data-k="x" step="1"></label>
+          <label>y <input type="number" data-eye="right" data-k="y" step="1"></label>
+          <label>width <input type="number" data-eye="right" data-k="w" step="1" min="1"></label>
+          <label>height <input type="number" data-eye="right" data-k="h" step="1" min="1"></label>
+        </fieldset>
+        <fieldset><legend>Resting place</legend>
+          <label>across % <input type="number" data-home="x" step="1" min="0" max="100"></label>
+          <label>down % <input type="number" data-home="y" step="1" min="0" max="100"></label>
+        </fieldset>
+      </div>
+      <div class="td-row">
+        <label><input type="checkbox" id="td-eyes-move"> Show the eyes moving round their boxes</label>
+        <button type="button" id="td-eyes-reset">Use the base theme's eye places</button>
+      </div>
+    </section>
+
+    <section class="td-panel" data-panel="anim" role="tabpanel" hidden>
+      <div class="td-row">
+        <label>Animation frames per second <input type="number" id="td-fps" min="1" max="60" step="1"></label>
+        <label><input type="checkbox" id="td-pixelated"> Square pixels (for pixel art)</label>
+      </div>
+      <p class="td-help">"On ones" shows a new frame every animation frame, "on twos" every second one, and so on.
+        The eyes and the spider don't animate on their own: their frames are picked by what they're doing.</p>
+      <div id="td-sprites"></div>
+    </section>
+
+    <section class="td-panel" data-panel="sounds" role="tabpanel" hidden>
+      <p class="td-help">These come from the theme's files (or the base theme's). To add or remove some, change the
+        files in the theme's folder and run make-themes again (see themes/README.txt).</p>
+      <div id="td-sounds"></div>
+    </section>
+
+    <section class="td-panel" data-panel="save" role="tabpanel" hidden>
+      <p class="td-help">Your changes are in use now, but only until the page is reloaded. To keep them, put these
+        settings in the theme's folder, <code id="td-folder"></code>, as <b>theme.json</b> and <b>theme.js</b>.</p>
+      <div class="td-row">
+        <button type="button" id="td-save-folder">Save to the theme folder&hellip;</button>
+        <button type="button" id="td-download-json">Download theme.json</button>
+        <button type="button" id="td-download-js">Download theme.js</button>
+        <button type="button" id="td-copy">Copy settings</button>
+        <span id="td-save-status" class="td-help" aria-live="polite"></span>
+      </div>
+      <textarea id="td-json" readonly spellcheck="false" aria-label="theme.json"></textarea>
+    </section>
+
+    <footer>
+      <span class="td-help">Changes show on the pumpkin behind this box as you make them.</span>
+      <button type="button" data-close>Close</button>
+    </footer>
+  </dialog>
+
   <script src="../shared/c128/timing.js"></script>
   <script src="../shared/c128/sid.js"></script>
   <script src="../themes/themes.js" onerror="void 0"></script>
@@ -100,6 +175,7 @@
   <script src="../shared/music/playlist.js"></script>
   <script src="../shared/music/player.js"></script>
   <script src="js/program.js"></script>
+  <script src="js/configure.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

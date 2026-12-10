@@ -128,14 +128,14 @@
   }
 
   /**
-   * Eye areas in pumpkin picture pixels: the theme's own, or (for a theme with
-   * its own pumpkin but no eye settings) base's scaled to its pumpkin, or base's.
-   * pumpkinSize / basePumpkinSize: {w, h} of the loaded pictures.
+   * Eye areas in pumpkin picture pixels: the theme's own settings, or (for a
+   * theme with its own pumpkin but no eye settings) base's scaled to its
+   * pumpkin, or base's. pumpkinSize / basePumpkinSize: {w, h} of the pictures.
    */
   function eyeAreas(combined, pumpkinSize, basePumpkinSize) {
     const own = combined.assets.pumpkin && combined.assets.pumpkin.owner === combined.folder;
     const theirs = combined.settings.eyes;
-    if (own && theirs && theirs.left && theirs.right) {
+    if (theirs && theirs.left && theirs.right) {
       return { left: theirs.left, right: theirs.right, home: theirs.home || combined.baseSettings.eyes.home };
     }
     const be = combined.baseSettings.eyes;
@@ -180,10 +180,15 @@
     });
   }
 
-  /** A theme's files and settings, with its theme.js (when it has one) read. */
+  /**
+   * A theme's files and settings. theme.js is always tried (even if the list
+   * made by make-themes doesn't have it yet), so settings saved from the
+   * Configure Theme dialog work straight away; it wins over the theme.json
+   * copied into the list.
+   */
   async function readTheme(entry) {
     const t = { ...entry };
-    if (!t.files || t.files.includes('theme.js')) {
+    {
       const s = await loadThemeScript(t.folder);
       if (s) {
         const { files, ...settings } = s;
@@ -251,6 +256,32 @@
         bp ? { w: bp.img.naturalWidth, h: bp.img.naturalHeight } : { w: 1, h: 1 });
       loaded.soundUrls = {};
       for (const k of SOUNDS) loaded.soundUrls[k] = c.sounds[k].map((s) => fileUrl(s.owner, s.file));
+      loaded.entry = theme;
+      return loaded;
+    },
+
+    /**
+     * Use new settings for a loaded theme (from the Configure Theme dialog):
+     * frame rate, animation, facing, tint, square pixels and eye areas change
+     * at once; the pictures stay loaded.
+     */
+    apply(loaded, settings) {
+      const entry = { ...loaded.entry, settings };
+      const c = combine(entry, loaded.folder === 'base' ? entry : this.base);
+      loaded.entry = entry;
+      loaded.settings = c.settings;
+      loaded.name = c.name;
+      loaded.frameRate = c.frameRate;
+      loaded.sprites = c.sprites;
+      if (loaded.folder === 'base') loaded.baseSettings = c.settings;
+      for (const k of Object.keys(loaded.images)) if (loaded.images[k] && c.assets[k]) loaded.images[k].pixelated = c.assets[k].pixelated;
+      loaded.candyImages.forEach((img, i) => { if (c.candy[i]) img.pixelated = c.candy[i].pixelated; });
+      const p = loaded.images.pumpkin, bp = loaded.basePumpkin;
+      loaded.eyes = eyeAreas(c, p ? { w: p.img.naturalWidth, h: p.img.naturalHeight } : { w: 1, h: 1 },
+        bp ? { w: bp.img.naturalWidth, h: bp.img.naturalHeight } : { w: 1, h: 1 });
+      if (loaded.folder === 'base') this.base = entry;
+      const listed = this.list.find((t) => t.folder === loaded.folder);
+      if (listed) listed.settings = settings;
       return loaded;
     },
   };
