@@ -1,0 +1,50 @@
+{
+  "name": "Base (C128)",
+  "pixelated": true,
+  "frameRate": 30,
+  "eyes": {
+    "left": {
+      "x": 372,
+      "y": 314,
+      "w": 80,
+      "h": 52
+    },
+    "right": {
+      "x": 760,
+      "y": 314,
+      "w": 80,
+      "h": 52
+    },
+    "home": {
+      "x": 0.5,
+      "y": 0.7692307692307693
+    }
+  },
+  "sprites": {
+    "witch": {
+      "facing": "right",
+      "step": 1
+    },
+    "ghost": {
+      "facing": "left",
+      "step": 1,
+      "tint": true
+    },
+    "cat": {
+      "facing": "left",
+      "step": 4
+    },
+    "mummy": {
+      "facing": "left",
+      "step": 4
+    },
+    "monster": {
+      "facing": "left",
+      "step": 4
+    },
+    "candy": {
+      "step": 1,
+      "tint": true
+    }
+  }
+}

@@ -2,6 +2,9 @@
   "tasks": {
     "test": "deno test --allow-read --allow-write=tools/tests/output tools/tests/",
     "render": "deno run --allow-read --allow-write=tools/tests tools/render.ts",
-    "golden": "deno run --allow-read --allow-write=tools/tests tools/render.ts --update-golden"
+    "golden": "deno run --allow-read --allow-write=tools/tests tools/render.ts --update-golden",
+    "base-theme": "deno run --allow-read --allow-write=themes tools/make-base-theme.ts",
+    "base-sounds": "deno run --allow-read --allow-write --allow-env --allow-run --allow-net=127.0.0.1 tools/render-sounds.ts",
+    "screenshot": "deno run --allow-read --allow-write --allow-env --allow-run --allow-net=127.0.0.1 tools/screenshot.ts"
   }
 }

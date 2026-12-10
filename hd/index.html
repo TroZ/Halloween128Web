@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Halloween 128 HD</title>
+  <link rel="stylesheet" href="../shared/ui/style.css">
+  <link rel="stylesheet" href="../shared/music/music.css">
+  <link rel="stylesheet" href="css/hd.css">
+</head>
+<body class="hd">
+  <div id="app">
+    <div id="view">
+      <canvas id="screen" aria-label="Animated jack-o'-lantern"></canvas>
+      <div id="start" role="button" tabindex="0" aria-label="Start">
+        <p class="title">HALLOWEEN 128 HD</p>
+        <p class="hint">Click or press Enter to start (sound on)<br><span class="songs"></span></p>
+      </div>
+    </div>
+    <div id="hd-bar">
+      <div class="left">
+        <label for="theme" class="visually-hidden">Theme</label>
+        <select id="theme" title="Theme"></select>
+        <button id="configure" type="button" title="Configure the theme (coming soon)" disabled>Configure Theme</button>
+        <span id="status" aria-live="polite"></span>
+      </div>
+      <div id="player" role="toolbar" aria-label="Music">
+        <button id="play" type="button" title="Pause (Space)" aria-label="Pause" disabled>&#x275a;&#x275a;</button>
+        <button id="next" type="button" title="Next song (N)" aria-label="Next song" disabled>&#x25b6;&#x2759;</button>
+        <span id="time" aria-label="Song position"></span>
+        <span id="title" aria-live="polite"></span>
+        <button id="playlist" type="button" title="Playlist (P)">Playlist</button>
+      </div>
+      <div class="right">
+        <button id="mute" type="button" aria-pressed="false" title="Mute (M)">Mute</button>
+        <button id="fullscreen" type="button" title="Fullscreen (F)">Fullscreen</button>
+      </div>
+    </div>
+  </div>
+
+  <dialog id="playlist-dialog" aria-labelledby="pl-heading">
+    <header>
+      <h2 id="pl-heading">Playlist</h2>
+      <button type="button" class="x" data-close aria-label="Close">&#x2715;</button>
+    </header>
+    <div class="pl-body">
+      <section>
+        <div class="pl-head"><label for="pl-available">Available songs</label></div>
+        <div class="pl-tools">
+          <label for="pl-sort">Sort by</label>
+          <select id="pl-sort">
+            <option value="file">File name</option>
+            <option value="title">Song title</option>
+            <option value="album">Album, then title</option>
+            <option value="artist">Artist, then title</option>
+          </select>
+        </div>
+        <select id="pl-available" size="16"></select>
+      </section>
+      <div class="pl-move">
+        <button id="pl-add-all" type="button" title="Add all songs to the end of the playlist" aria-label="Add all to playlist">&#x25b6;&#x2759;</button>
+        <button id="pl-add" type="button" title="Add to the end of the playlist" aria-label="Add to playlist">&#x25b6;</button>
+        <button id="pl-remove" type="button" title="Remove from the playlist" aria-label="Remove from playlist">&#x25c0;</button>
+        <button id="pl-remove-all" type="button" title="Remove all songs from the playlist" aria-label="Remove all from playlist">&#x2759;&#x25c0;</button>
+      </div>
+      <section>
+        <div class="pl-head">
+          <label for="pl-which">Select Playlist to Modify:</label>
+          <select id="pl-which" title="The selected playlist is the one that plays. Only the Custom Playlist is saved."></select>
+        </div>
+        <div class="pl-tools">
+          <button id="pl-up" type="button">Move up</button>
+          <button id="pl-down" type="button">Move down</button>
+          <span class="pl-hint">Or drag songs to reorder</span>
+        </div>
+        <select id="pl-list" size="16" title="Drag a song to move it" aria-label="Playlist"></select>
+      </section>
+    </div>
+    <div class="pl-options">
+      <label><input type="checkbox" id="pl-no-music"> Disable the Alarm, In the Hall of the Mountain King and Random Spooky Music routines</label>
+      <label><input type="checkbox" id="pl-sfx"> Play sound effects between songs</label>
+    </div>
+    <footer>
+      <span id="pl-count"></span>
+      <span class="pl-hint">Only the Custom Playlist is saved in this browser.</span>
+      <button type="button" data-close>Close</button>
+    </footer>
+  </dialog>
+
+  <script src="../shared/c128/timing.js"></script>
+  <script src="../shared/c128/sid.js"></script>
+  <script src="../themes/themes.js" onerror="void 0"></script>
+  <script src="js/themes.js"></script>
+  <script src="js/stage.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/sounds.js"></script>
+  <script src="../songs/playlist.js" onerror="void 0"></script>
+  <script src="../sfx/sfx.js" onerror="void 0"></script>
+  <script src="../shared/music/music.js"></script>
+  <script src="../shared/music/playlist.js"></script>
+  <script src="../shared/music/player.js"></script>
+  <script src="js/program.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

@@ -52,19 +52,23 @@
   let noiseBuffer = null;
   const pulseWaves = new Map();
 
-  /** Must be called from a user gesture (browser autoplay rules). */
-  sid.init = function () {
+  /**
+   * Must be called from a user gesture (browser autoplay rules).
+   * `context` (optional): an audio context to use instead of a new one, e.g. an
+   * OfflineAudioContext to record sounds (tools/render-sounds.ts).
+   */
+  sid.init = function (context) {
     if (sid.ctx) return sid.ctx.resume();
     const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    const ctx = (sid.ctx = new AC());
+    if (!AC && !context) return;
+    const ctx = (sid.ctx = context || new AC());
     sid.master = ctx.createGain();
     sid.master.connect(ctx.destination);
     applyVolume();
     noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const d = noiseBuffer.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    return ctx.resume();
+    return context ? Promise.resolve() : ctx.resume();
   };
 
   /** Audio-clock time corresponding to the program's current virtual time. */

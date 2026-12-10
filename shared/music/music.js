@@ -1,5 +1,5 @@
 /*
- * music.js - EXTENDED: background music from your own songs.
+ * music.js - background music from your own songs (Extended and HD).
  *
  * The song list comes from songs/make-playlist.* (playlist.js / playlist.json)
  * and the sound effect list from sfx/sfx.js (sfx.json). From the song paths

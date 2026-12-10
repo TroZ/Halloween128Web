@@ -12,7 +12,7 @@ This isn't cycle perfect or doing any actual accurate emulation on the video or 
 |---|---|---|
 | `classic/` | Faithful recreation of the original C128 program | Done (`classic-v1.0`) |
 | `extended/` | The original plus new routines, in the same C128 style | In progress (ideas in `docs/ideas.txt`) |
-| `hd/` | High-resolution graphics, animated sprites, music playlists | Planned |
+| `hd/` | Full-screen version drawn from themes (pictures, sprite sheets, sounds) | In progress |
 
 Releases are tagged per version, e.g. `classic-v1.0`.
 
@@ -44,7 +44,10 @@ classic/          the Classic version (classic/js/halloween.js is the ported BAS
 extended/         the Extended version (its own copy of the program + js/effects.js helpers)
 shared/c128/      virtual C128: VIC-II video, BASIC 7.0 graphics and sprite commands, SID sound, timing
 shared/ui/        page controls and styles shared by all versions
-songs/            your music for Extended (not in git) and the scripts that list it
+shared/music/     the music player and playlist dialog (Extended and HD)
+hd/               the HD version
+themes/           HD themes: base/ (made from the C128 graphics and sounds), your own (not in git), make-themes scripts
+songs/            your music for Extended and HD (not in git) and the scripts that list it
 sfx/              your sound effects for Extended (not in git)
 docs/             detokenized BASIC listing, analysis, reference screenshots, ideas
 orig/             the original disk image (HALOWEEN.D64)
@@ -59,6 +62,14 @@ The tests run headlessly with [Deno](https://deno.com):
 deno task test      # run all tests
 deno task render    # render test scenes to tools/tests/output/ for viewing
 deno task golden    # regenerate golden images after an intended visual change
+```
+
+Tools for the HD base theme and checking pages (these need Chrome or Edge; set `CHROME` to its path if it isn't found):
+
+```
+deno task base-theme    # draw themes/base/ pictures and settings from the C128 graphics
+deno task base-sounds   # record the spider, ghost and thunder sounds from the virtual SID
+deno task screenshot hd/index.html out.png --start --wait=2000   # screenshot a page
 ```
 
 They check the sprite data against the BASIC listing, the graphics commands, SOUND/PLAY

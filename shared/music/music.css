@@ -1,0 +1,102 @@
+/* Music player bar and playlist dialog, shared by Extended and HD. */
+#player {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 8px;
+  background: var(--panel);
+  border-radius: 6px;
+}
+#player button { min-width: 36px; }
+#player button:disabled,
+#playlist-dialog button:disabled,
+#playlist-dialog input:disabled { opacity: 0.4; cursor: default; }
+#time {
+  font-family: "Courier New", ui-monospace, monospace;
+  color: var(--muted);
+  white-space: nowrap;
+}
+#title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#title.muted::after { content: " (muted)"; color: var(--muted); }
+#playlist { margin-left: auto; }
+
+#start .songs { color: var(--c128-blue); }
+
+/* Playlist dialog */
+#playlist-dialog {
+  width: min(900px, 96vw);
+  max-height: 94vh;
+  padding: 0;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid #3a3642;
+  border-radius: 8px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+}
+#playlist-dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
+#playlist-dialog header,
+#playlist-dialog footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+}
+#playlist-dialog header { border-bottom: 1px solid #3a3642; }
+#playlist-dialog footer { border-top: 1px solid #3a3642; color: var(--muted); }
+#playlist-dialog h2 { margin: 0; font-size: 16px; color: var(--accent); }
+#playlist-dialog .x { border: none; background: none; font-size: 16px; padding: 2px 8px; }
+
+.pl-body {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 10px;
+  padding: 12px 14px 6px;
+}
+.pl-body section { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.pl-head { display: flex; align-items: center; gap: 8px; min-height: 30px; }
+.pl-head label { font-weight: bold; white-space: nowrap; }
+.pl-head select { flex: 1; min-width: 0; padding: 3px 4px; }
+.pl-tools { display: flex; align-items: center; gap: 6px; min-height: 30px; }
+.pl-tools label { color: var(--muted); }
+.pl-hint { color: var(--muted); font-size: 12px; }
+#playlist-dialog select {
+  background: #111014;
+  color: var(--text);
+  border: 1px solid #3a3642;
+  border-radius: 4px;
+  font: inherit;
+}
+.pl-body select[size] { width: 100%; height: min(420px, 50vh); }
+.pl-body select option { padding: 2px 4px; }
+#pl-list.dragging { cursor: grabbing; }
+.pl-body select option:checked { background: #6a3d1f linear-gradient(#6a3d1f, #6a3d1f); color: #fff; }
+.pl-move {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+}
+.pl-move button { font-size: 18px; padding: 6px 12px; }
+
+.pl-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 14px 12px;
+}
+.pl-options label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.pl-options input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+
+@media (max-width: 600px) {
+  .pl-body { grid-template-columns: 1fr; }
+  .pl-move { flex-direction: row; justify-content: center; }
+  .pl-move button { transform: rotate(90deg); }
+}

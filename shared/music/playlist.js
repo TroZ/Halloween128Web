@@ -1,5 +1,5 @@
 /*
- * playlist.js - EXTENDED: the playlist dialog. Available songs on the left
+ * playlist.js - the playlist dialog (Extended and HD). Available songs on the left
  * (sortable), the chosen playlist on the right ("Select Playlist to Modify:"
  * picks it, and it is the one that plays), arrow buttons to move songs (or all
  * of them) between them, and Move up / Move down (or dragging a song) to

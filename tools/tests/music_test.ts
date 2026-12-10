@@ -7,7 +7,7 @@ import { assert, assertEquals } from "jsr:@std/assert@1";
 import { EXTENDED, load, type H128 } from "./lib/load.ts";
 import { runProgram } from "./lib/run.ts";
 
-const MUSIC = [...EXTENDED, "extended/js/music.js"];
+const MUSIC = [...EXTENDED, "shared/music/music.js"];
 
 const SONGS = {
   songs: [

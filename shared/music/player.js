@@ -1,8 +1,8 @@
 /*
- * player.js - EXTENDED: the music player bar (play/pause, next, song time,
- * title, Playlist button) and its keys: Space pause/play, N next, P playlist.
- * The music starts with the program, and the Mute button mutes it too
- * (through the onStart / onMuted hooks of shared/ui/main.js).
+ * player.js - the music player bar, shared by Extended and HD (play/pause,
+ * next, song time, title, Playlist button) and its keys: Space pause/play,
+ * N next, P playlist. The page calls H.onStart() when the program starts (the
+ * music starts with it) and H.onMuted(m) from its Mute button.
  */
 (function (H) {
   'use strict';
@@ -67,9 +67,8 @@
   playBtn.addEventListener('click', () => setPaused(!music.paused));
   nextBtn.addEventListener('click', next);
   listBtn.addEventListener('click', () => H.playlistDialog.open());
-  document.getElementById('exit-fullscreen').addEventListener('click', () => {
-    if (document.fullscreenElement) document.exitFullscreen();
-  });
+  const exitFull = document.getElementById('exit-fullscreen');
+  if (exitFull) exitFull.addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); });
 
   document.addEventListener('keydown', (e) => {
     if (dialog.open || e.ctrlKey || e.altKey || e.metaKey || !music.started) return;
@@ -97,7 +96,7 @@
       music.load(songs, sfx, (() => { try { return localStorage; } catch (e) { return null; } })());
       listBtn.disabled = !music.hasSongs();
       if (!music.hasSongs()) listBtn.title = 'No song list: see songs/README.txt';
-      songsNote.textContent = music.hasSongs()
+      if (songsNote) songsNote.textContent = music.hasSongs()
         ? `Playlist: ${music.active.name} (${music.playlist.length} songs)`
         : 'No song list found: only the C128 music plays (see songs/README.txt)';
       if (music.started && !music.playing) music.playNext();     // started before the lists loaded
