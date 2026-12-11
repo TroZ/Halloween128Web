@@ -74,6 +74,27 @@ Deno.test("saved settings are tidied: rounded, in range, only the known choices"
   assertEquals(H.configure.cleanSettings({ frameRate: "abc" }).frameRate, 30);
 });
 
+Deno.test("sprite sizes are saved as whole percentages in range; 100% isn't written", () => {
+  const H: H128 = load(HD);
+  const s = H.configure.cleanSettings({
+    sprites: {
+      witch: { step: 2, facing: "right", size: 40.4 }, cat: { size: 100 }, mummy: { size: 99999 }, monster: { size: 1 },
+      spider: { size: 250, step: 3, facing: "right" }, ghost: { size: -5 }, candy: { size: "35" },
+    },
+  });
+  assertEquals(s.sprites.witch, { step: 2, facing: "right", size: 40 });
+  assertEquals(s.sprites.cat, { step: 1, facing: "left" });
+  assertEquals(s.sprites.mummy.size, 1000);
+  assertEquals(s.sprites.monster.size, 5);
+  assertEquals(s.sprites.spider, { size: 250 }, "the spider has only a size");
+  assert(!("size" in s.sprites.ghost));
+  assertEquals(s.sprites.candy.size, 35);
+  assert(!("spider" in H.configure.cleanSettings({ sprites: { spider: { size: 100 } } }).sprites), "nothing to save");
+  const pe = H.configure.cleanSettings({ sprites: { pumpkin: { size: 72.6, step: 2, facing: "right" }, eye: { size: 100 } } }).sprites;
+  assertEquals(pe.pumpkin, { size: 73 }, "the pumpkin has only a size");
+  assert(!("eye" in pe), "nor the eye at 100%");
+});
+
 Deno.test("theme.json and theme.js give the same settings; base's theme.js keeps its files", () => {
   const H: H128 = load(HD);
   const base = runThemeJs(BASE_JS);

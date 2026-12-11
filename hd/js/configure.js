@@ -15,10 +15,13 @@
 (function (H) {
   'use strict';
 
-  const SPRITES = ['witch', 'ghost', 'cat', 'mummy', 'monster', 'candy'];
+  const SPRITES = ['witch', 'ghost', 'cat', 'mummy', 'monster', 'candy', 'spider'];  // the Animation tab's rows
+  const SIZED = [...SPRITES, 'pumpkin', 'eye'];      // everything with settings in "sprites" (these two: size only, on the Eyes tab)
   const LABELS = {
     witch: 'Witch', ghost: 'Ghost', cat: 'Black cat', mummy: 'Mummy', monster: "Frankenstein's monster", candy: 'Candy',
+    spider: 'Spider',
   };
+  const SIZE_MIN = 5, SIZE_MAX = 1000;  // percent
   const STEPS = ['on ones', 'on twos', 'on threes', 'on fours'];
   const SOUND_LABELS = { 'spider-move': 'Spider climbing', ghost: 'Ghost', thunder: 'Thunder' };
   const MIN_EYE = 4;                  // smallest eye box, in pumpkin pixels
@@ -76,13 +79,17 @@
     out.frameRate = Math.max(1, Math.min(60, Math.round(Number(s.frameRate) || 30)));
     out.pixelated = !!s.pixelated;
     out.sprites = {};
-    for (const k of SPRITES) {
+    for (const k of SIZED) {
       const p = (s.sprites || {})[k];
       if (!p) continue;
-      const q = { step: Math.max(1, Math.min(4, p.step | 0 || 1)) };
-      if (k !== 'candy') q.facing = p.facing === 'right' ? 'right' : 'left';
+      const q = {};
+      const sizeOnly = k === 'spider' || k === 'pumpkin' || k === 'eye';
+      if (!sizeOnly) q.step = Math.max(1, Math.min(4, p.step | 0 || 1));      // the spider's frames follow its climbing
+      if (k !== 'candy' && !sizeOnly) q.facing = p.facing === 'right' ? 'right' : 'left';
       if (k === 'ghost' || k === 'candy') q.tint = !!p.tint;
-      out.sprites[k] = q;
+      const size = Math.round(Number(p.size));
+      if (Number.isFinite(size) && size > 0 && size !== 100) q.size = Math.max(SIZE_MIN, Math.min(SIZE_MAX, size));
+      if (Object.keys(q).length) out.sprites[k] = q;
     }
     if ('cutout' in s) {
       const cut = H.cutout.clean(s.cutout);
@@ -137,7 +144,7 @@
         left: { ...t.eyes.left }, right: { ...t.eyes.right },
         home: { ...(t.eyes.home || { x: 0.5, y: 10 / 13 }) },
       },
-      sprites: Object.fromEntries(SPRITES.map((k) => [k, { ...t.sprites[k] }])),
+      sprites: Object.fromEntries(SIZED.map((k) => [k, { ...t.sprites[k] }])),
     };
   }
 
@@ -283,6 +290,19 @@
     for (const input of dialog.querySelectorAll('[data-home]')) {
       if (document.activeElement !== input) input.value = round(edit.eyes.home[input.dataset.home] * 100, 0);
     }
+    for (const input of dialog.querySelectorAll('[data-size]')) {
+      if (document.activeElement !== input) input.value = String((edit.sprites[input.dataset.size] || {}).size || 100);
+    }
+  }
+  // the pumpkin's and eyes' size settings (percent, like the sprites')
+  for (const input of dialog.querySelectorAll('[data-size]')) {
+    input.min = String(SIZE_MIN); input.max = String(SIZE_MAX);
+    input.addEventListener('input', () => {
+      const v = Number(input.value), k = input.dataset.size;
+      if (!Number.isFinite(v) || v < SIZE_MIN) return;
+      edit.sprites[k] = { ...edit.sprites[k], size: Math.min(SIZE_MAX, v) };
+      changed();
+    });
   }
   for (const input of dialog.querySelectorAll('[data-eye]')) {
     input.addEventListener('input', () => {
@@ -329,7 +349,7 @@
       row.className = 'td-sprite';
       const canvas = document.createElement('canvas');
       canvas.className = 'td-preview';
-      canvas.width = (k === 'candy' ? Math.min(6, Math.max(1, sheets.length)) : 1) * 120;
+      canvas.width = (k === 'candy' ? Math.min(4, Math.max(1, sheets.length)) : 1) * 120;
       canvas.height = 80;
       canvas.style.width = `${canvas.width / 2}px`;
       canvas.style.height = `${canvas.height / 2}px`;
@@ -342,20 +362,59 @@
       title.textContent = LABELS[k];
       const sub = document.createElement('span');
       sub.className = 'td-help';
+      const gifs = sheets.filter((s) => s.anim);
       sub.textContent = k === 'candy'
-        ? `${sheets.length} picture${sheets.length === 1 ? '' : 's'} (frames: ${frames})${owner}`
+        ? `${sheets.length} picture${sheets.length === 1 ? '' : 's'} (${new Set(sheets.map((x) => x.frames)).size === 1
+          ? `${sheets[0].frames} frame${sheets[0].frames === 1 ? '' : 's'} each` : `frames: ${frames}`})${owner}`
         : `${frames} frame${frames === '1' ? '' : 's'}${owner}`;
+      if (gifs.length) {
+        const n = gifs.map((s) => s.anim.frames.length).join(', ');
+        sub.textContent = k === 'candy'
+          ? `${sheets.length} picture${sheets.length === 1 ? '' : 's'}, ${gifs.length} of them animated GIFs (playing their own animation)${owner}`
+          : `animated GIF: ${n} frames, playing its own animation${owner}`;
+      }
+      // a sheet's own frames (from the name) still step; a one-frame animated GIF only plays itself
+      const onlyGifs = sheets.length > 0 && sheets.every((s) => s.anim && s.frames === 1);
       info.append(title, sub);
 
       const controls = document.createElement('div');
       controls.className = 'td-sprite-controls';
-      const step = document.createElement('select');
-      STEPS.forEach((label, i) => step.append(new Option(label, String(i + 1))));
-      step.value = String(edit.sprites[k].step || 1);
-      step.addEventListener('change', () => { edit.sprites[k] = { ...edit.sprites[k], step: Number(step.value) }; changed(); });
-      step.setAttribute('aria-label', `${LABELS[k]} animation`);
-      controls.append(step);
-      if (k !== 'candy') {
+      // size: a percentage of the picture's size, with how big that is on this screen
+      const sizeLab = document.createElement('label');
+      sizeLab.title = 'How big the sprite is drawn: 100% is the size of its picture against the background';
+      const size = document.createElement('input');
+      size.type = 'number';
+      size.min = String(SIZE_MIN); size.max = String(SIZE_MAX); size.step = '5';
+      size.value = String(edit.sprites[k].size || 100);
+      size.setAttribute('aria-label', `${LABELS[k]} size, percent`);
+      const onScreen = document.createElement('span');
+      onScreen.className = 'td-help';
+      const showSize = () => {
+        const sheet = sheets[0];
+        if (!sheet) { onScreen.textContent = ''; return; }
+        const h = sheet.fh * stage.scaleFor(sheet.owner) * stage.sizeOf(k);
+        onScreen.textContent = `(${Math.round((h / Math.max(1, stage.H)) * 100)}% of the screen's height)`;
+      };
+      size.addEventListener('input', () => {
+        const v = Number(size.value);
+        if (!Number.isFinite(v) || v < SIZE_MIN) return;
+        edit.sprites[k] = { ...edit.sprites[k], size: Math.min(SIZE_MAX, v) };
+        changed();
+        showSize();
+      });
+      sizeLab.append(document.createTextNode('size '), size, document.createTextNode(' % '), onScreen);
+      controls.append(sizeLab);
+      showSize();
+      if (k !== 'spider') {
+        const step = document.createElement('select');
+        STEPS.forEach((label, i) => step.append(new Option(label, String(i + 1))));
+        step.value = String(edit.sprites[k].step || 1);
+        step.addEventListener('change', () => { edit.sprites[k] = { ...edit.sprites[k], step: Number(step.value) }; changed(); });
+        step.setAttribute('aria-label', `${LABELS[k]} animation`);
+        if (onlyGifs) { step.disabled = true; step.title = 'Animated GIFs play at their own speed'; }
+        controls.append(step);
+      }
+      if (k !== 'candy' && k !== 'spider') {
         const facing = document.createElement('select');
         facing.append(new Option('drawn facing left', 'left'), new Option('drawn facing right', 'right'));
         facing.value = edit.sprites[k].facing === 'right' ? 'right' : 'left';
@@ -385,8 +444,8 @@
       const step = Math.max(1, edit.sprites[key].step || 1);
       const tick = Math.floor((t / 1000) * fps / step);
       sheets.forEach((s, i) => {
-        const cell = canvas.width / Math.max(1, Math.min(6, sheets.length));
-        if (i >= 6) return;
+        const cell = canvas.width / Math.max(1, Math.min(4, sheets.length));
+        if (i >= 4) return;
         const k = Math.min((cell - 8) / s.fw, (canvas.height - 8) / s.fh);
         const w = s.fw * k, h = s.fh * k;
         g.imageSmoothingEnabled = !s.pixelated;

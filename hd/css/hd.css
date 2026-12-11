@@ -132,7 +132,8 @@ body.hd { overflow: hidden; }
 }
 #theme-dialog input[type=number] { width: 5.5em; }
 #theme-dialog input[type=checkbox] { accent-color: var(--accent); }
-#theme-dialog button:disabled { opacity: 0.4; cursor: default; }
+#theme-dialog button:disabled,
+#theme-dialog select:disabled { opacity: 0.4; cursor: default; }
 
 .td-tabs {
   display: flex;

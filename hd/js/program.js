@@ -103,8 +103,10 @@
   function lookAt(name) {
     const a = S.actor(name);
     if (!a || !a.visible || !inView(a)) return null;
-    // the point between the eyes, as a screen fraction
-    const l = S.eyeCentre('left'), r = S.eyeCentre('right');
+    // the point between the eyes at rest, as a screen fraction (not where they
+    // are now: that moves as they do, and the target would flicker between two
+    // places whenever the rounding sits on an edge)
+    const l = S.eyeRestCentre('left'), r = S.eyeRestCentre('right');
     const midX = (l.x + r.x) / 2 / S.W, midY = (l.y + r.y) / 2 / S.H;
     const dx = (a.x - midX) * 320, dy = (a.y - midY) * 200;     // in C128 screen pixels, as Extended
     const x = E.homeX + clamp(Math.round(dx / 14), E.minX - E.homeX, E.maxX - E.homeX);

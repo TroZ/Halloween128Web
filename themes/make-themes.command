@@ -36,7 +36,13 @@ function run(argv) {
     if (files.includes('theme.json')) {
       try { settings = JSON.parse(read(path + '/theme.json').replace(/^﻿/, '')); } catch (e) { /* use theme.js or defaults */ }
     }
-    themes.push({ folder, files, settings });
+    const entry = { folder, files, settings };
+    const gifs = {};
+    for (const f of files.filter((f) => f.toLowerCase().endsWith('.gif'))) {
+      gifs[f] = ObjC.unwrap($.NSData.dataWithContentsOfFile(path + '/' + f).base64EncodedStringWithOptions(0));
+    }
+    if (Object.keys(gifs).length) entry.gifs = gifs;
+    themes.push(entry);
   }
   const body = JSON.stringify({ generated: new Date().toISOString().replace(/\.\d+Z$/, 'Z'), themes }, null, 2);
   const write = (file, text) => $(text).writeToFileAtomicallyEncodingError(here + '/' + file, true, $.NSUTF8StringEncoding, null);

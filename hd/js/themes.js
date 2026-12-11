@@ -16,7 +16,8 @@
   const PICTURES = ['background', 'pumpkin-back', 'pumpkin'];             // single pictures
   const SHEETS = ['eye', 'witch', 'spider', 'ghost', 'cat', 'mummy', 'monster'];
   const SOUNDS = ['spider-move', 'ghost', 'thunder'];
-  const WALKERS = ['witch', 'ghost', 'cat', 'mummy', 'monster', 'candy'];  // sprites with animation settings
+  // pictures with settings ("sprites" in the settings; the pumpkin and eye have only a size)
+  const WALKERS = ['witch', 'ghost', 'cat', 'mummy', 'monster', 'candy', 'spider', 'pumpkin', 'eye'];
 
   /** Settings a theme gets for anything it doesn't say. */
   const DEFAULTS = {
@@ -29,7 +30,13 @@
       mummy: { facing: 'left', step: 1 },
       monster: { facing: 'left', step: 1 },
       candy: { step: 1, tint: false },
+      spider: {},
+      pumpkin: {},
+      eye: {},
     },
+    // any of them may also have "size": a percentage of its picture's size on
+    // screen (100 = as drawn against the background; the eyes are sized
+    // against the pumpkin, and grow and shrink with it)
   };
 
   const cmp = (a, b) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true });
@@ -162,7 +169,10 @@
     }
     const list = (data && Array.isArray(data.themes) ? data.themes : [])
       .filter((t) => t && typeof t.folder === 'string')
-      .map((t) => ({ folder: t.folder, files: Array.isArray(t.files) ? t.files : null, settings: t.settings || null }));
+      .map((t) => ({
+        folder: t.folder, files: Array.isArray(t.files) ? t.files : null, settings: t.settings || null,
+        gifs: t.gifs && typeof t.gifs === 'object' ? t.gifs : null,
+      }));
     if (!list.some((t) => t.folder === 'base')) list.unshift({ folder: 'base', files: null, settings: null });
     return list;
   }
@@ -213,13 +223,92 @@
     img.src = url;
   });
 
-  /** Load a sheet or picture: {img, frames, fw, fh, ...}. */
+  /** A GIF's bytes as make-themes embedded them in its list (for pages opened from disk), or null. */
+  function embeddedGif(folder, file) {
+    const t = themes.list.find((x) => x.folder === folder);
+    const b64 = t && t.gifs && t.gifs[file];
+    if (typeof b64 !== 'string') return null;
+    try {
+      const bin = atob(b64);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    } catch (e) { return null; }
+  }
+
+  /** A GIF's bytes: fetched (pages from a web server) or embedded by make-themes (pages opened from disk). */
+  async function gifBytes(entry) {
+    if (typeof location === 'undefined' || location.protocol !== 'file:') {
+      try {
+        const r = await fetch(fileUrl(entry.owner, entry.file));
+        if (r.ok) return new Uint8Array(await r.arrayBuffer());
+      } catch (e) { /* try the embedded copy */ }
+    }
+    return embeddedGif(entry.owner, entry.file);
+  }
+
+  /** A canvas standing in for an <img> (the stage reads naturalWidth / naturalHeight). */
+  function frameCanvas(w, h, rgba) {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    c.naturalWidth = w; c.naturalHeight = h;
+    c.getContext('2d').putImageData(new ImageData(rgba, w, h), 0, 0);
+    return c;
+  }
+
+  /**
+   * An animated GIF's frames, ready to play ({frames, delays, total, index}),
+   * or null for a still GIF or one whose bytes can't be had (browsers draw
+   * only an animated picture's first frame on a canvas, so the page decodes
+   * it itself).
+   */
+  async function gifAnimation(entry) {
+    const bytes = await gifBytes(entry);
+    if (!bytes || !H.gif) return null;
+    try {
+      const d = H.gif.decode(bytes);
+      if (d.frames.length < 2) return null;
+      const delays = d.frames.map((f) => f.delay);
+      return {
+        frames: d.frames.map((f) => frameCanvas(d.width, d.height, f.rgba)),
+        delays, total: delays.reduce((a, v) => a + v, 0), index: 0,
+      };
+    } catch (e) {
+      console.warn('Cannot read the GIF', entry.file, e);
+      return null;
+    }
+  }
+
+  /** Load a sheet or picture: {img, frames, fw, fh, ...} (plus anim for an animated GIF). */
   async function loadSheet(entry) {
     if (!entry) return null;
+    const frames = Math.max(1, entry.frames || 1);
+    if (/\.gif$/i.test(entry.file)) {
+      const anim = await gifAnimation(entry);
+      if (anim) {
+        const img = anim.frames[0];
+        return { ...entry, img, frames, fw: img.width / frames, fh: img.height, anim };
+      }
+    }
     const img = await loadImage(fileUrl(entry.owner, entry.file));
     if (!img) return null;
-    const frames = Math.max(1, entry.frames || 1);
     return { ...entry, img, frames, fw: img.naturalWidth / frames, fh: img.naturalHeight };
+  }
+
+  /**
+   * Show each animated picture's frame for the time `now` (ms), on the GIF's
+   * own timing. A cut-out pumpkin shows its cut frame (anim.view).
+   */
+  function animate(loaded, now) {
+    if (!loaded) return;
+    for (const pic of [...Object.values(loaded.images || {}), ...(loaded.candyImages || [])]) {
+      const a = pic && pic.anim;
+      if (!a || !a.total) continue;
+      let t = ((now % a.total) + a.total) % a.total, i = 0;
+      while (i < a.delays.length - 1 && t >= a.delays[i]) { t -= a.delays[i]; i++; }
+      a.index = i;
+      pic.img = a.view ? a.view(i) : a.frames[i];
+    }
   }
 
   /**
@@ -236,13 +325,21 @@
     const key = JSON.stringify(cut || null);
     if (p.cutKey === key) return;
     p.cutKey = key;
-    p.original = p.original || p.img;
+    p.original = p.original || (p.anim ? p.anim.frames[0] : p.img);
     p.img = cut ? H.cutout.cutPicture(p.original, cut) : p.original;
+    if (p.anim) {
+      const frames = [p.img];  // each frame cut once, when first shown
+      p.anim.view = cut ? (i) => (frames[i] ||= H.cutout.cutPicture(p.anim.frames[i], cut)) : null;
+    }
     const back = loaded.images['pumpkin-back'];
     if (back && !back.made) {
       if (back.owner === loaded.folder) {
-        back.original = back.original || back.img;
+        back.original = back.original || (back.anim ? back.anim.frames[0] : back.img);
         back.img = cut ? H.cutout.cutPicture(back.original, cut, true) : back.original;
+        if (back.anim) {
+          const frames = [back.img];
+          back.anim.view = cut ? (i) => (frames[i] ||= H.cutout.cutPicture(back.anim.frames[i], cut, true)) : null;
+        }
       }
     } else if (cut) {
       loaded.images['pumpkin-back'] = { img: H.cutout.blackBack(p.original, cut), frames: 1, fw: p.fw, fh: p.fh, owner: p.owner, pixelated: p.pixelated, made: true };
@@ -321,6 +418,8 @@
   themes.combine = combine;
   themes.eyeAreas = eyeAreas;
   themes.fileUrl = fileUrl;
+  themes.animate = animate;
+  themes.embeddedGif = embeddedGif;
   themes.DEFAULTS = DEFAULTS;
   H.themes = themes;
 })(globalThis.H128 = globalThis.H128 || {});

@@ -97,11 +97,17 @@
       return Math.max(this.W / bg.img.naturalWidth, this.H / bg.img.naturalHeight);
     },
 
+    /** A sprite's size setting as a multiplier (settings "size": percent, 100 = as drawn). */
+    sizeOf(sheet) {
+      const v = Number(((this.theme && this.theme.sprites[sheet]) || {}).size);
+      return Number.isFinite(v) && v > 0 ? Math.max(0.05, Math.min(10, v / 100)) : 1;
+    },
+
     /** Size of an actor on screen in pixels: {w, h}. */
     actorSize(a) {
       const s = this.sheetOf(a);
       if (!s) return { w: 0, h: 0 };
-      const k = this.scaleFor(s.owner);
+      const k = this.scaleFor(s.owner) * this.sizeOf(a.sheet);
       return { w: s.fw * k, h: s.fh * k };
     },
 
@@ -114,14 +120,15 @@
     /**
      * Where the pumpkin is drawn: {x, y, w, h, scale} in screen pixels. Centred,
      * at its background's scale, but made smaller if needed so there is a
-     * margin of PUMPKIN_MARGIN (a fraction of the screen width) all round.
+     * margin of PUMPKIN_MARGIN (a fraction of the screen width) all round;
+     * then times the pumpkin's size setting (which may make it bigger than that).
      */
     pumpkinRect() {
       const p = this.theme && this.theme.images.pumpkin;
       if (!p) return { x: this.W / 2, y: this.H / 2, w: 0, h: 0, scale: 1 };
       const m = this.PUMPKIN_MARGIN * this.W;
       const fit = Math.min((this.W - 2 * m) / p.img.naturalWidth, (this.H - 2 * m) / p.img.naturalHeight);
-      const k = Math.max(0.01, Math.min(this.scaleFor(p.owner), fit));
+      const k = Math.max(0.01, Math.min(this.scaleFor(p.owner), fit)) * this.sizeOf('pumpkin');
       const w = p.img.naturalWidth * k, h = p.img.naturalHeight * k;
       return { x: (this.W - w) / 2, y: (this.H - h) / 2, w, h, scale: k };
     },
@@ -151,19 +158,31 @@
       return { x: area.x + u * area.w, y: area.y + v * area.h };
     },
 
-    /** Size of an eye on screen: its own size, or (when the eye and pumpkin come from different themes) base's eye-to-area ratio. */
+    /** Screen position (pixels) of an eye's centre at rest, wherever it is now. */
+    eyeRestCentre(side) {
+      const area = this.eyeArea(side);
+      const home = this.theme.eyes.home || { x: 0.5, y: 10 / 13 };
+      return { x: area.x + home.x * area.w, y: area.y + home.y * area.h };
+    },
+
+    /**
+     * Size of an eye on screen: its own size against the pumpkin, or (when the
+     * eye and pumpkin come from different themes) base's eye-to-area ratio;
+     * then times the eye's size setting.
+     */
     eyeSize() {
       const t = this.theme;
       const eye = t.images.eye;
       if (!eye) return { w: 0, h: 0 };
+      const size = this.sizeOf('eye');
       const pumpkinOwner = t.images.pumpkin ? t.images.pumpkin.owner : 'base';
       if (eye.owner === pumpkinOwner || !t.baseEye) {
-        const k = eye.owner === pumpkinOwner ? this.pumpkinRect().scale : this.scaleFor(eye.owner);
+        const k = (eye.owner === pumpkinOwner ? this.pumpkinRect().scale : this.scaleFor(eye.owner)) * size;
         return { w: eye.fw * k, h: eye.fh * k };
       }
       const area = this.eyeArea('left');
       const baseRatio = t.baseEye.fw / t.baseSettings.eyes.left.w;
-      const w = area.w * baseRatio;
+      const w = area.w * baseRatio * size;
       return { w, h: w * eye.fh / eye.fw };
     },
 

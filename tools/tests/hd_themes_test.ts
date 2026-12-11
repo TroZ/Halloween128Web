@@ -140,6 +140,53 @@ Deno.test("stage: the background covers the screen; the pumpkin is centred with 
   assertAlmostEquals(p.w, 300 * 1.5);
 });
 
+Deno.test("stage: a sprite's size setting scales it on screen", () => {
+  const H: H128 = load(HD);
+  const theme = stageWith(H, 1920, 1080);
+  const witch = { sheet: "witch", frame: 0 };
+  assertEquals(H.stage.actorSize(witch), { w: 96 * 1.5, h: 84 * 1.5 }, "100% unless set");
+  theme.sprites.witch = { ...theme.sprites.witch, size: 40 };
+  assertAlmostEquals(H.stage.actorSize(witch).w, 96 * 1.5 * 0.4);
+  assertAlmostEquals(H.stage.actorSize(witch).h, 84 * 1.5 * 0.4);
+  assertAlmostEquals(H.stage.halfSize(witch).hy, (84 * 1.5 * 0.4) / 2 / 1080);
+  theme.sprites.witch.size = "junk";
+  assertEquals(H.stage.actorSize(witch).w, 96 * 1.5, "a bad size counts as 100%");
+  // settings carry it through, for any sprite (the spider too)
+  const c = H.themes.combine({ folder: "Mine", files: ["spider2.png"], settings: { sprites: { spider: { size: 250 }, candy: { size: 30 } } } }, baseTheme());
+  assertEquals(c.sprites.spider.size, 250);
+  assertEquals(c.sprites.candy.size, 30);
+});
+
+Deno.test("stage: the pumpkin's and eyes' size settings (the eye areas and eyes go with the pumpkin)", () => {
+  const H: H128 = load(HD);
+  const theme = stageWith(H, 1920, 1080);
+  const S = H.stage;
+  const p0 = S.pumpkinRect(), a0 = S.eyeArea("left"), e0 = S.eyeSize(), c0 = S.eyeCentre("left");
+  theme.sprites.pumpkin = { size: 50 };
+  const p1 = S.pumpkinRect();
+  assertAlmostEquals(p1.w, p0.w / 2);
+  assertAlmostEquals(p1.x + p1.w / 2, 960, 1e-6, "still centred");
+  assertAlmostEquals(S.eyeArea("left").w, a0.w / 2);
+  assertAlmostEquals(S.eyeSize().w, e0.w / 2, 1e-6, "the eyes shrink with the pumpkin");
+  assertAlmostEquals(S.eyeCentre("left").x - 960, (c0.x - 960) / 2, 1e-6, "and stay in their holes");
+  theme.sprites.pumpkin = { size: 200 };
+  assertAlmostEquals(S.pumpkinRect().w, p0.w * 2, 1e-6, "may be bigger than the screen's margin allows");
+  theme.sprites.pumpkin = {};
+  theme.sprites.eye = { size: 150 };
+  assertAlmostEquals(S.eyeSize().w, e0.w * 1.5);
+  assertAlmostEquals(S.eyeSize().h, e0.h * 1.5);
+  assertEquals(S.eyeArea("left"), a0, "the eye's box doesn't change");
+  // an eye from another theme than the pumpkin (sized by base's eye-to-area ratio) takes its size setting too
+  theme.images.eye = { ...theme.images.eye, owner: "Mine" };
+  const other = S.eyeSize().w;
+  theme.sprites.eye = {};
+  assertAlmostEquals(S.eyeSize().w * 1.5, other);
+  // settings carry them through
+  const c = H.themes.combine({ folder: "Mine", files: ["pumpkin.png"], settings: { sprites: { pumpkin: { size: 80 }, eye: { size: 120 } } } }, baseTheme());
+  assertEquals(c.sprites.pumpkin.size, 80);
+  assertEquals(c.sprites.eye.size, 120);
+});
+
 Deno.test("stage: C128 eye positions map onto the eye areas (home, both ends, right eye offset)", () => {
   const H: H128 = load(HD);
   const theme = stageWith(H, 1280, 800);

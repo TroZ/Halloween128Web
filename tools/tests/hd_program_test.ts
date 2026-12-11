@@ -78,6 +78,39 @@ Deno.test("HD spider: drops, then climbs swapping frames, its sound rising each 
   assert(eyeYmin < 145, "the eyes look up as it climbs");
 });
 
+Deno.test("HD: eyes following the spider or the witch settle instead of flickering between two places", async () => {
+  // Following something that moves one way, the eyes should never turn back
+  // on an axis more than a few times; looking from where the eyes are now
+  // (rather than where they rest) made them jitter whenever the target sat on
+  // a rounding edge.
+  const problems: string[] = [];
+  for (const seed of [1, 2, 3, 4, 5, 6]) {
+    let last: { x: number; y: number; name: string } | null = null;
+    const dir: Record<string, { x: number; y: number }> = {};
+    const turns: Record<string, { x: number; y: number }> = {};
+    await runHD(seed, EXT_OPENING.length, {
+      jiffy({ S }, current) {
+        if (current !== "spider" && current !== "Watch Witch") { last = null; return; }
+        const e = S.eyes.left;
+        if (last && last.name === current) {
+          const d = (dir[current] ||= { x: 0, y: 0 }), t = (turns[current] ||= { x: 0, y: 0 });
+          for (const k of ["x", "y"] as const) {
+            const s = Math.sign(e[k] - last[k]);
+            if (s && d[k] && s !== d[k]) t[k]++;
+            if (s) d[k] = s;
+          }
+        }
+        last = { x: e.x, y: e.y, name: current };
+      },
+    });
+    const sp = turns["spider"] || { x: 0, y: 0 };
+    if (sp.y > 2 || sp.x > 2) problems.push(`seed ${seed} spider: eyes turned back ${JSON.stringify(sp)} times`);
+    const w = turns["Watch Witch"] || { x: 0, y: 0 };
+    if (w.x > 6 || w.y > 6) problems.push(`seed ${seed} Watch Witch: eyes turned back ${JSON.stringify(w)} times`);
+  }
+  assertEquals(problems, []);
+});
+
 Deno.test("HD ghost: crosses either way facing its direction, tinted (never black), animating, with its sound; eyes follow", async () => {
   const seen: Array<{ dir: number; flip: boolean; tint: number[] | null; frames: Set<number>; eyeXs: Set<number> }> = [];
   let cur: typeof seen[number] | null = null, lastX = NaN;

@@ -102,7 +102,8 @@
 
     <section class="td-panel" data-panel="eyes" role="tabpanel">
       <p class="td-help">Drag the blue boxes (or their corners and edges) to where each eye moves. The cross is where
-        the eyes rest; drag it too. The eye moves its centre anywhere inside its box (except when the pumpkin vanishes).</p>
+        the eyes rest; drag it too. The eye moves its centre anywhere inside its box (except when the pumpkin vanishes).
+        Size makes the pumpkin or the eyes bigger or smaller (100% is the picture's own size); the eye boxes go with the pumpkin.</p>
       <div class="td-eyes-view"><canvas id="td-eyes-canvas"></canvas></div>
       <div class="td-eye-fields">
         <fieldset><legend>Left eye</legend>
@@ -121,6 +122,10 @@
           <label>across % <input type="number" data-home="x" step="1" min="0" max="100"></label>
           <label>down % <input type="number" data-home="y" step="1" min="0" max="100"></label>
         </fieldset>
+        <fieldset><legend>Size</legend>
+          <label title="How big the pumpkin is drawn (the eye boxes and eyes go with it)">pumpkin % <input type="number" data-size="pumpkin" step="5"></label>
+          <label title="How big the eyes are drawn, against the pumpkin">eyes % <input type="number" data-size="eye" step="5"></label>
+        </fieldset>
       </div>
       <div class="td-row">
         <label><input type="checkbox" id="td-eyes-move"> Show the eyes moving round their boxes</label>
@@ -133,8 +138,10 @@
         <label>Animation frames per second <input type="number" id="td-fps" min="1" max="60" step="1"></label>
         <label><input type="checkbox" id="td-pixelated"> Square pixels (for pixel art)</label>
       </div>
-      <p class="td-help">"On ones" shows a new frame every animation frame, "on twos" every second one, and so on.
-        The eyes and the spider don't animate on their own: their frames are picked by what they're doing.</p>
+      <p class="td-help">Size: 100% draws a sprite at its picture's size against the theme's background (or the base
+        theme's); make it smaller or larger here. "On ones" shows a new frame every animation frame, "on twos" every
+        second one, and so on. The eyes and the spider don't animate on their own: their frames are picked by what
+        they're doing.</p>
       <div id="td-sprites"></div>
     </section>
 
@@ -218,6 +225,7 @@
   <script src="../shared/c128/timing.js"></script>
   <script src="../shared/c128/sid.js"></script>
   <script src="../themes/themes.js" onerror="void 0"></script>
+  <script src="js/gif.js"></script>
   <script src="js/cutout.js"></script>
   <script src="js/themes.js"></script>
   <script src="js/stage.js"></script>

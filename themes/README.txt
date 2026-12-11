@@ -51,8 +51,20 @@ PICTURES
                   falling candy, each a different picture (candy a.png,
                   candy b.png, ... ; these may have frames too: candy a3.png)
 
-  Pictures are drawn at the same scale as the theme's background, so draw
-  them at the size they should appear against it.
+  Pictures are drawn at the same scale as the theme's background (or the
+  base theme's, 1280 pixels wide, if the theme has none), so draw them at
+  the size they should appear against it, or set each sprite's size on the
+  Configure Theme dialog's Animation tab (for example candy at 35%). The
+  pumpkin and the eyes have sizes too, on its Eyes tab.
+
+  Animated GIFs: any picture may be an animated GIF instead, and it plays
+  its own animation at its own speed (ghost.gif, for example). Opened
+  from disk, the page can only read a GIF's frames from the list
+  make-themes writes (it copies GIFs into it), so run make-themes after
+  adding or changing one. The eye and spider
+  pick their frames by what they're doing, so for those use a sprite sheet
+  (an animated GIF there plays as well, but within each of the sheet's
+  frames).
 
 SOUNDS
 
@@ -70,8 +82,12 @@ SETTINGS
 
     Eyes              drag a blue box over each eye hole: the eye's centre
                       moves within it. Drag the cross to where the eyes rest.
+                      Size: the pumpkin's and the eyes' own sizes, as
+                      percentages (the eye boxes and eyes grow with the
+                      pumpkin; the eye size is against the pumpkin).
     Animation         frames per second, square (blocky) or smooth pixels,
-                      and for each sprite: a new frame every 1-4 frames
+                      and for each sprite: its size (a percentage of its
+                      picture's size), a new frame every 1-4 frames
                       ("on ones" ... "on fours"), which way it was drawn
                       facing, and whether the ghost and candy are tinted
     Cut Out           for a pumpkin picture that isn't already cut out (see

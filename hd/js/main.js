@@ -45,6 +45,7 @@
       animAcc += dt;
       for (let n = 0; animAcc >= tick && n < 15; n++) { stage.animTick(); animAcc -= tick; }
     }
+    themes.animate(stage.theme, now);           // animated GIFs, on their own timing
     H.render(ctx);
     requestAnimationFrame(frame);
   }

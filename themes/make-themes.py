@@ -9,9 +9,11 @@ change a theme's files, then run:
 
 It writes themes.json, plus themes.js (the same list as a script, so the page
 also works when opened straight from disk), with each theme's folder name,
-its file names and its settings (theme.json, when there is one).
-Needs only Python 3.
+its file names and its settings (theme.json, when there is one). GIF
+pictures are copied into the list too, so animated GIFs can play when the
+page is opened from disk. Needs only Python 3.
 """
+import base64
 import json
 import os
 import sys
@@ -33,7 +35,15 @@ def main():
                     settings = json.load(f)
             except (OSError, ValueError) as e:
                 print('Warning: %s/theme.json could not be read (%s); using its theme.js or defaults.' % (folder, e))
-        themes.append({'folder': folder, 'files': files, 'settings': settings})
+        entry = {'folder': folder, 'files': files, 'settings': settings}
+        gifs = {}
+        for f in files:
+            if f.lower().endswith('.gif'):
+                with open(os.path.join(path, f), 'rb') as g:
+                    gifs[f] = base64.b64encode(g.read()).decode('ascii')
+        if gifs:
+            entry['gifs'] = gifs
+        themes.append(entry)
 
     data = {'generated': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'themes': themes}
     body = json.dumps(data, indent=2, ensure_ascii=False)

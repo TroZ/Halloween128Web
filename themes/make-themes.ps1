@@ -7,7 +7,9 @@
 
   It writes themes.json, plus themes.js (the same list as a script, so the page
   also works when opened straight from disk), with each theme's folder name,
-  its file names and its settings (theme.json, when there is one).
+  its file names and its settings (theme.json, when there is one). GIF
+  pictures are copied into the list too, so animated GIFs can play when the
+  page is opened from disk.
 #>
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -32,7 +34,13 @@ foreach ($folder in $folders) {
     try { $settings = [IO.File]::ReadAllText($jsonPath, $utf8) | ConvertFrom-Json }
     catch { Write-Host "Warning: $folder/theme.json could not be read ($($_.Exception.Message)); using its theme.js or defaults." }
   }
-  $themes.Add([ordered]@{ folder = $folder; files = $files; settings = $settings })
+  $entry = [ordered]@{ folder = $folder; files = $files; settings = $settings }
+  $gifs = [ordered]@{}
+  foreach ($f in $files) {
+    if ($f.ToLower().EndsWith('.gif')) { $gifs[$f] = [Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $path $f))) }
+  }
+  if ($gifs.Count) { $entry.gifs = $gifs }
+  $themes.Add($entry)
 }
 
 $data = [ordered]@{ generated = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'); themes = $themes.ToArray() }
