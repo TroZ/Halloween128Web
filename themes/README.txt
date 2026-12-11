@@ -10,6 +10,9 @@ from the original C128 graphics and sounds. Your own themes go next to it:
     themes/My Spooky Theme/
 
 A theme only needs the files it changes: anything missing comes from base.
+The "default" folder is a complete example theme (photos, pixel-art sprites,
+an animated GIF ghost and sounds); its credits.txt says where each file came
+from. Run make-themes (below) to see it in the HD version's theme list.
 
 1. Make a folder here and put your pictures and sounds in it, named as below.
    Pictures: PNG, JPG, GIF, WebP, AVIF, SVG or BMP. Sounds: MP3, WAV, OGG,

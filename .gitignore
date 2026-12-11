@@ -8,9 +8,14 @@ sfx/*.wav
 sfx/*.mp3
 sfx/sfx.json
 sfx/sfx.js
-# Your own HD themes and the list made from them (only the base theme, the CutTest example, the scripts and instructions are kept)
+# Your own HD themes and the list made from them (only the base theme, the default and CutTest examples, the scripts and instructions are kept)
 themes/*
 !themes/base/
+!themes/default/
 !themes/CutTest/
+# source pictures the default theme doesn't use
+themes/default/candies.jpg
+themes/default/pumpkin-orig.jpg
+themes/default/eye.png
 !themes/README.txt
 !themes/make-themes.*
