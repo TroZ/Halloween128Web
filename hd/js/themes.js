@@ -222,6 +222,33 @@
     return { ...entry, img, frames, fw: img.naturalWidth / frames, fh: img.naturalHeight };
   }
 
+  /**
+   * Apply the theme's cut-out (settings.cutout, see cutout.js) to its own
+   * pumpkin and pumpkin-back. Without a pumpkin-back of its own, a cut-out
+   * pumpkin gets a black one the shape of its outline. The original pictures
+   * are kept, so the cut-out can change (Configure Theme) or go.
+   */
+  function cutImages(loaded) {
+    const p = loaded.images.pumpkin;
+    if (!p || !H.cutout || typeof document === 'undefined') return;
+    const ownPumpkin = p.owner === loaded.folder;
+    const cut = ownPumpkin && H.cutout.clean(loaded.settings.cutout);
+    const key = JSON.stringify(cut || null);
+    if (p.cutKey === key) return;
+    p.cutKey = key;
+    p.original = p.original || p.img;
+    p.img = cut ? H.cutout.cutPicture(p.original, cut) : p.original;
+    const back = loaded.images['pumpkin-back'];
+    if (back && !back.made) {
+      if (back.owner === loaded.folder) {
+        back.original = back.original || back.img;
+        back.img = cut ? H.cutout.cutPicture(back.original, cut, true) : back.original;
+      }
+    } else if (cut) {
+      loaded.images['pumpkin-back'] = { img: H.cutout.blackBack(p.original, cut), frames: 1, fw: p.fw, fh: p.fh, owner: p.owner, pixelated: p.pixelated, made: true };
+    } else if (back && back.made) loaded.images['pumpkin-back'] = null;
+  }
+
   const themes = {
     list: [],
     base: null,
@@ -257,6 +284,7 @@
       loaded.soundUrls = {};
       for (const k of SOUNDS) loaded.soundUrls[k] = c.sounds[k].map((s) => fileUrl(s.owner, s.file));
       loaded.entry = theme;
+      cutImages(loaded);
       return loaded;
     },
 
@@ -275,6 +303,9 @@
       loaded.sprites = c.sprites;
       if (loaded.folder === 'base') loaded.baseSettings = c.settings;
       for (const k of Object.keys(loaded.images)) if (loaded.images[k] && c.assets[k]) loaded.images[k].pixelated = c.assets[k].pixelated;
+      const madeBack = loaded.images['pumpkin-back'];
+      if (madeBack && madeBack.made && loaded.images.pumpkin) madeBack.pixelated = loaded.images.pumpkin.pixelated;
+      cutImages(loaded);
       loaded.candyImages.forEach((img, i) => { if (c.candy[i]) img.pixelated = c.candy[i].pixelated; });
       const p = loaded.images.pumpkin, bp = loaded.basePumpkin;
       loaded.eyes = eyeAreas(c, p ? { w: p.img.naturalWidth, h: p.img.naturalHeight } : { w: 1, h: 1 },

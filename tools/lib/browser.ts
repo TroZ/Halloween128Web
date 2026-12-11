@@ -29,17 +29,25 @@ export interface Page {
   waitFor(expression: string, done: (v: unknown) => boolean, timeoutMs?: number): Promise<unknown>;
   /** Save a PNG screenshot of the page. */
   screenshot(path: string | URL): Promise<void>;
+  /** Send a DevTools protocol command (e.g. Input.dispatchMouseEvent); resolves with its reply. */
+  // deno-lint-ignore no-explicit-any
+  send(method: string, params?: Record<string, unknown>): Promise<any>;
   close(): Promise<void>;
 }
 
-export async function openPage(url: string, opts: { width?: number; height?: number } = {}): Promise<Page> {
-  const { width = 1280, height = 800 } = opts;
+/**
+ * Open a page. fileAccess (default true) lets pages opened from disk read
+ * each other's files; false behaves like a normal browser (pictures can't
+ * be read back from canvases).
+ */
+export async function openPage(url: string, opts: { width?: number; height?: number; fileAccess?: boolean } = {}): Promise<Page> {
+  const { width = 1280, height = 800, fileAccess = true } = opts;
   const profile = Deno.makeTempDirSync();
   const proc = new Deno.Command(findBrowser(), {
     args: [
       "--headless=new", "--disable-gpu", "--no-first-run", "--mute-audio", "--hide-scrollbars",
       "--autoplay-policy=no-user-gesture-required",
-      "--allow-file-access-from-files", `--user-data-dir=${profile}`,
+      ...(fileAccess ? ["--allow-file-access-from-files"] : []), `--user-data-dir=${profile}`,
       `--window-size=${width},${height}`, "--remote-debugging-port=0", url,
     ],
     stdout: "null",
@@ -93,6 +101,7 @@ export async function openPage(url: string, opts: { width?: number; height?: num
     };
     return {
       evaluate,
+      send,
       async waitFor(expression, done, timeoutMs = 60000) {
         const end = Date.now() + timeoutMs;
         while (Date.now() < end) {

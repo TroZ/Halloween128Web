@@ -5,7 +5,7 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { load, ROOT, type H128 } from "./lib/load.ts";
 
-const HD = ["hd/js/themes.js", "hd/js/stage.js", "hd/js/configure.js"];
+const HD = ["hd/js/cutout.js", "hd/js/themes.js", "hd/js/stage.js", "hd/js/configure.js"];
 const BASE_JS = Deno.readTextFileSync(new URL("themes/base/theme.js", ROOT));
 
 type Settings = Record<string, unknown>;

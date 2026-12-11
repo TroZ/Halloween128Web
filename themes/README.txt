@@ -74,6 +74,8 @@ SETTINGS
                       and for each sprite: a new frame every 1-4 frames
                       ("on ones" ... "on fours"), which way it was drawn
                       facing, and whether the ghost and candy are tinted
+    Cut Out           for a pumpkin picture that isn't already cut out (see
+                      CUTTING OUT A PUMPKIN below)
     Sounds and Candy  what the theme's files give, with buttons to play them
     Save              Chrome and Edge can save theme.json and theme.js
                       straight into the theme's folder (choose the folder
@@ -84,3 +86,42 @@ SETTINGS
   reloaded unless they are saved. After saving, run make-themes again.
 
   A theme without eye settings uses base's eye places, scaled to its pumpkin.
+
+CUTTING OUT A PUMPKIN
+
+  The pumpkin picture should have a clear (transparent) background and clear
+  eyes. If yours is a photo or drawing with a background, the Cut Out tab
+  can do it without changing the file:
+
+  1. Paint the pumpkin. The picture is shown darkened; paint over the
+     pumpkin (stem included) and it brightens. Then press Refine edge: it
+     learns the pumpkin's and the background's colours near your painting
+     and moves the edge to where they meet.
+       Edge search   how far the edge may move from where you painted
+       Background / Pumpkin
+                     which way to lean where the two look alike
+       Smoothing     how smooth the edge is
+     Touch up with the brush or eraser and refine again; Undo goes back.
+     Gaps inside the pumpkin (its carved holes) are filled in: cut them out
+     in step 2.
+
+     Opened from disk, the browser may not let the page read the picture
+     to refine the edge. It then asks you to choose the same picture file.
+
+  2. Cut out the eyes. Pick a shape for each eye (rectangle, ellipse,
+     triangle or quadrilateral) and drag it, or its corners, over the eye.
+     Each eye moves within the smallest box around its shape (unless you
+     untick "Eye boxes follow the eye shapes" and set the boxes on the Eyes
+     tab). Add more holes for a nose or mouth if you like.
+
+  Save the settings (Save tab). The cut-out is applied each time the theme
+  loads. Without a pumpkin-back picture, the theme gets a black one the
+  shape of the pumpkin, so the holes show black around the eyes. A
+  pumpkin-back picture of the theme's own is cut to the same outline.
+  "Download the cut-out picture" saves the result as a PNG, if you'd rather
+  use that as pumpkin.png.
+
+  The CutTest folder is an example: a pumpkin picture with a background,
+  and a theme.json / theme.js whose cut-out removes the background and
+  cuts triangle eyes and a mouth. Choose "Cut-out example" in the HD
+  version and open Configure Theme > Cut Out to see how it was made.

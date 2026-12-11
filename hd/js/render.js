@@ -11,7 +11,7 @@
   const { stage } = H;
 
   // Tinted copies of pictures, made once per colour (drawing only: works for pages opened from disk).
-  const tintCache = new Map();
+  const tintCache = new WeakMap();
   function tinted(img, rgb) {
     const key = rgb.join(',');
     let byColour = tintCache.get(img);
@@ -36,7 +36,7 @@
   // wherever the pumpkin is, with its holes filled in (clear pixels that can't
   // be reached from the picture's edge). Pages opened from disk may not read
   // a picture's pixels; then the holes stay open apart from the eye areas.
-  const backCache = new Map();
+  const backCache = new WeakMap();
   function madeBack(pumpkin, eyes) {
     let c = backCache.get(pumpkin.img);
     if (c) return c;

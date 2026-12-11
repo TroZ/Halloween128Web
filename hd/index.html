@@ -95,6 +95,7 @@
     <div class="td-tabs" role="tablist">
       <button type="button" role="tab" data-tab="eyes" aria-selected="true">Eyes</button>
       <button type="button" role="tab" data-tab="anim" aria-selected="false">Animation</button>
+      <button type="button" role="tab" data-tab="cutout" aria-selected="false">Cut Out</button>
       <button type="button" role="tab" data-tab="sounds" aria-selected="false">Sounds and Candy</button>
       <button type="button" role="tab" data-tab="save" aria-selected="false">Save</button>
     </div>
@@ -137,6 +138,58 @@
       <div id="td-sprites"></div>
     </section>
 
+    <section class="td-panel" data-panel="cutout" role="tabpanel" hidden>
+      <p class="td-help">For a pumpkin photo or drawing without a clear background: mark the pumpkin, and the
+        shapes to cut out of it. The picture file stays as it is; the cut-out is saved in the theme's settings.</p>
+      <div class="td-row td-steps" role="radiogroup" aria-label="Cut-out step">
+        <label><input type="radio" name="co-step" value="paint" checked> 1. Paint the pumpkin</label>
+        <label><input type="radio" name="co-step" value="holes"> 2. Cut out the eyes (and more)</label>
+      </div>
+
+      <div class="co-tools" data-step="paint">
+        <p class="td-help">Paint over the pumpkin (it brightens where painted), then let <b>Refine edge</b> fit the edge
+          to the picture. Touch up and refine again as needed.</p>
+        <div class="td-row">
+          <label><input type="radio" name="co-brush" value="paint" checked> Brush</label>
+          <label><input type="radio" name="co-brush" value="erase"> Eraser</label>
+          <label>Size <input type="range" id="co-size" min="4" max="200" value="40"></label>
+          <button type="button" id="co-undo" title="Ctrl+Z">Undo</button>
+          <button type="button" id="co-all">Paint everything</button>
+          <button type="button" id="co-clear">Clear</button>
+        </div>
+        <div class="td-row">
+          <button type="button" id="co-refine"><b>Refine edge</b></button>
+          <label title="How far the edge may move from where you painted (up to 15% of the picture's size)">Edge search
+            <input type="range" id="co-band" min="0.5" max="15" step="0.5" value="4"></label>
+          <label title="Which way to lean where pumpkin and background look alike">Background
+            <input type="range" id="co-bias" min="-30" max="30" value="0"> Pumpkin</label>
+          <label title="How much to smooth the edge">Smoothing <input type="range" id="co-smooth" min="0" max="8" value="2"></label>
+        </div>
+        <div class="td-row" id="co-pick-row" hidden>
+          <span class="td-help">This browser won't let the page read the picture when it is opened from disk.
+            Choose the same picture file to refine its edge:</span>
+          <input type="file" id="co-file" accept="image/*">
+        </div>
+      </div>
+
+      <div class="co-tools" data-step="holes" hidden>
+        <p class="td-help">Pick a shape for each eye, then drag it (or its corners) over the eye. Each eye moves within
+          the smallest box around its shape. More holes (nose, mouth) are optional.</p>
+        <div id="co-holes" class="co-holes"></div>
+        <div class="td-row">
+          <button type="button" id="co-add">Add a hole (nose, mouth&hellip;)</button>
+          <label><input type="checkbox" id="co-follow" checked> Eye boxes follow the eye shapes</label>
+        </div>
+      </div>
+
+      <div class="td-eyes-view co-view"><canvas id="co-canvas"></canvas></div>
+      <div class="td-row">
+        <button type="button" id="co-remove">Remove the cut-out</button>
+        <button type="button" id="co-png">Download the cut-out picture (PNG)</button>
+        <span id="co-status" class="td-help" aria-live="polite"></span>
+      </div>
+    </section>
+
     <section class="td-panel" data-panel="sounds" role="tabpanel" hidden>
       <p class="td-help">These come from the theme's files (or the base theme's). To add or remove some, change the
         files in the theme's folder and run make-themes again (see themes/README.txt).</p>
@@ -165,6 +218,7 @@
   <script src="../shared/c128/timing.js"></script>
   <script src="../shared/c128/sid.js"></script>
   <script src="../themes/themes.js" onerror="void 0"></script>
+  <script src="js/cutout.js"></script>
   <script src="js/themes.js"></script>
   <script src="js/stage.js"></script>
   <script src="js/render.js"></script>
@@ -176,6 +230,7 @@
   <script src="../shared/music/player.js"></script>
   <script src="js/program.js"></script>
   <script src="js/configure.js"></script>
+  <script src="js/cutout-tool.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

@@ -32,19 +32,7 @@
    * ('n', 'se', ...). dx, dy in the box's units; bounds {w, h} keeps it inside.
    */
   function dragRect(r, handle, dx, dy, bounds) {
-    let { x, y, w, h } = r;
-    const x2 = x + w, y2 = y + h;
-    if (handle === 'move') {
-      x = Math.max(0, Math.min(bounds.w - w, x + dx));
-      y = Math.max(0, Math.min(bounds.h - h, y + dy));
-      return { x, y, w, h };
-    }
-    let nx = x, ny = y, nx2 = x2, ny2 = y2;
-    if (handle.includes('w')) nx = Math.max(0, Math.min(x2 - MIN_EYE, x + dx));
-    if (handle.includes('e')) nx2 = Math.min(bounds.w, Math.max(x + MIN_EYE, x2 + dx));
-    if (handle.includes('n')) ny = Math.max(0, Math.min(y2 - MIN_EYE, y + dy));
-    if (handle.includes('s')) ny2 = Math.min(bounds.h, Math.max(y + MIN_EYE, y2 + dy));
-    return { x: nx, y: ny, w: nx2 - nx, h: ny2 - ny };
+    return H.cutout.dragBox(r, handle, dx, dy, bounds, MIN_EYE);
   }
 
   /**
@@ -96,6 +84,10 @@
       if (k === 'ghost' || k === 'candy') q.tint = !!p.tint;
       out.sprites[k] = q;
     }
+    if ('cutout' in s) {
+      const cut = H.cutout.clean(s.cutout);
+      if (cut) out.cutout = cut; else delete out.cutout;
+    }
     return out;
   }
 
@@ -109,7 +101,9 @@
       `HALLOWEEN_THEME(${JSON.stringify(body, null, 2)});\n`;
   }
 
-  const configure = { dragRect, hitTest, cleanSettings, themeJson, themeJs };
+  // Other tabs (cutout-tool.js) add themselves here: {open(), show(), draw(t)}.
+  const panels = {};
+  const configure = { dragRect, hitTest, cleanSettings, themeJson, themeJs, panels };
   H.configure = configure;
 
   if (typeof document === 'undefined' || !document.getElementById('theme-dialog')) return;
@@ -163,6 +157,7 @@
     for (const t of dialog.querySelectorAll('[role=tab]')) t.setAttribute('aria-selected', String(t.dataset.tab === name));
     for (const p of dialog.querySelectorAll('.td-panel')) p.hidden = p.dataset.panel !== name;
     if (name === 'eyes') sizeEyesCanvas();
+    if (panels[name] && panels[name].show) panels[name].show();
   }
 
   // ---- eyes ----
@@ -490,11 +485,20 @@
     const panel = dialog.querySelector('.td-panel:not([hidden])');
     if (panel && panel.dataset.panel === 'eyes') drawEyes(t);
     if (panel && panel.dataset.panel === 'anim') drawPreviews(t);
+    if (panel && panels[panel.dataset.panel] && panels[panel.dataset.panel].draw) panels[panel.dataset.panel].draw(t);
     raf = requestAnimationFrame(loop);
   }
 
   for (const b of dialog.querySelectorAll('[data-close]')) b.addEventListener('click', () => dialog.close());
   window.addEventListener('resize', () => { if (dialog.open) sizeEyesCanvas(); });
+
+  // for cutout-tool.js: the settings being edited, the theme, and "use them now"
+  configure.session = {
+    get edit() { return edit; },
+    get theme() { return theme; },
+    changed,
+    showTab,
+  };
 
   configure.open = function () {
     theme = stage.theme;
@@ -509,6 +513,7 @@
     fillEyeFields();
     buildSprites();
     buildSounds();
+    for (const p of Object.values(panels)) if (p.open) p.open();
     dialog.showModal();
     showTab('eyes');
     if (!raf) raf = requestAnimationFrame(loop);
