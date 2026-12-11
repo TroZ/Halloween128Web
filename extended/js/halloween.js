@@ -386,11 +386,16 @@
   // ---- shapes from sprite-art.js ----
   const ART = H.SPRITE_ART;
   const CAT_FRAMES = ART.catWalk.map((f) => [spr.fromArt(f, 0), spr.fromArt(f, 24)]);
+  // EXTENDED: mirrored copies for walking left to right (no hardware flip): the halves swap sides too
+  const CAT_FRAMES_RIGHT = CAT_FRAMES.map(([a, b]) => [spr.mirrorData(b), spr.mirrorData(a)]);
+  const walker = (name, top, legs, topColor, legColor) => ({
+    name, topColor, legColor,
+    top: spr.fromArt(top), legs: legs.map((f) => spr.fromArt(f)),
+    topRight: spr.mirrorData(spr.fromArt(top)), legsRight: legs.map((f) => spr.mirrorData(spr.fromArt(f))),
+  });
   const WALKERS = [
-    { name: 'mummy', top: spr.fromArt(ART.mummyTop), legs: ART.mummyLegs.map((f) => spr.fromArt(f)),
-      topColor: 8, legColor: 8 },                       // yellow
-    { name: "Frankenstein's monster", top: spr.fromArt(ART.monsterTop), legs: ART.monsterLegs.map((f) => spr.fromArt(f)),
-      topColor: 6, legColor: 10 },                      // green body, brown trousers
+    walker('mummy', ART.mummyTop, ART.mummyLegs, 8, 8),                                // yellow
+    walker("Frankenstein's monster", ART.monsterTop, ART.monsterLegs, 6, 10),          // green body, brown trousers
   ];
   const CANDY_SHAPES = [ART.lollipop, ART.roundCandy, ART.stickCandy].map((a) => spr.fromArt(a));
   const CANDY_COLORS = [3, 8, 6, 15, 5];               // red, yellow, green, (light) blue, purple
@@ -398,6 +403,8 @@
 
   const GROUND_Y = 229;                                 // sprite y with its bottom row on the last screen line
   const OFF_RIGHT = 344;                                // sprite x just past the right edge
+  const OFF_LEFT = 0;                                   // sprite x just past the left edge (24 px left of it)
+  const OFF_LEFT_WIDE = 488;                            // 40 px left of it, through the PAL X wrap (for the cat's back half)
 
   /** True once a walker has been seen and both of its sprites have left the screen. */
   function makeExitWatch(a, b) {
@@ -409,10 +416,10 @@
     };
   }
 
-  /** Start two sprites moving left together (set in the same instant so they never drift apart). */
-  function walkLeft(a, b, speed) {
-    spr.movsprAngle(a, 270, speed);
-    spr.movsprAngle(b, 270, speed);
+  /** Start two sprites walking together, left (dir -1) or right (1), in the same instant so they never drift apart. */
+  function walk(a, b, speed, dir) {
+    spr.movsprAngle(a, dir > 0 ? 90 : 270, speed);
+    spr.movsprAngle(b, dir > 0 ? 90 : 270, speed);
   }
 
   function stopWalkers(a, b) {
@@ -420,19 +427,22 @@
     spr.sprite(a, 0); spr.sprite(b, 0);
   }
 
-  // Black cat: a dark grey cat (two sprites wide) walks right to left along the
-  // bottom of the screen, faster than the witch but slower than the ghost.
-  // The eyes follow it.
+  // Black cat: a dark grey cat (two sprites wide) walks along the bottom of the
+  // screen, right to left or (EXTENDED: half the time) left to right, faster
+  // than the witch but slower than the ghost. The eyes follow it.
   async function blackCat() {
     const CAT_SPEED = 2;                                // MOVSPR speed: 1 pixel per jiffy
     const FRAME_MS = 130;                               // walk-cycle frame every ~8 pixels
-    const setFrame = (f) => { spr.setData(6, CAT_FRAMES[f][0]); spr.setData(7, CAT_FRAMES[f][1]); };
+    const dir = R(2) === 1 ? -1 : 1;
+    const frames = dir > 0 ? CAT_FRAMES_RIGHT : CAT_FRAMES;
+    const setFrame = (f) => { spr.setData(6, frames[f][0]); spr.setData(7, frames[f][1]); };
     setFrame(0);
     await sprite(6, 0, 12, 0, 0, 0, 0); await sprite(7, 0, 12, 0, 0, 0, 0);   // dark grey, in front
-    spr.movspr(6, OFF_RIGHT, GROUND_Y); spr.movspr(7, OFF_RIGHT + 24, GROUND_Y);
+    const x0 = dir > 0 ? OFF_LEFT_WIDE : OFF_RIGHT;
+    spr.movspr(6, x0, GROUND_Y); spr.movspr(7, x0 + 24, GROUND_Y);
     await sprite(6, 1); await sprite(7, 1);
     fx.trackSprite(6, 24);                              // look at the middle of the cat
-    walkLeft(6, 7, CAT_SPEED);
+    walk(6, 7, CAT_SPEED, dir);
     const gone = makeExitWatch(6, 7);
     const t0 = sched.vt;
     for (let f = 0; !gone() && sched.vt - t0 < 20000; f = (f + 1) % 4) {
@@ -444,18 +454,22 @@
   }
 
   // Mummy or Frankenstein's monster (picked at random): two sprites tall, walks
-  // right to left along the bottom at the witch's speed while the eyes look
-  // around at half the speed of SHIFTY EYES.
+  // along the bottom, right to left or (EXTENDED: half the time) left to right,
+  // at the witch's speed while the eyes look around at half the speed of
+  // SHIFTY EYES.
   async function mummyOrMonster() {
     const m = WALKERS[R(2) - 1];
+    const dir = R(2) === 1 ? -1 : 1;
+    const top = dir > 0 ? m.topRight : m.top, legs = dir > 0 ? m.legsRight : m.legs;
     const WALK_SPEED = 1;                               // same as the witch
     const FRAME_MS = 270;                               // leg frame every ~8 pixels
     const LOOK_STEP_MS = 58;                            // one eye pixel per 58 ms (half of shifty eyes)
-    spr.setData(6, m.top); spr.setData(7, m.legs[0]);
+    spr.setData(6, top); spr.setData(7, legs[0]);
     await sprite(6, 0, m.topColor, 0, 0, 0, 0); await sprite(7, 0, m.legColor, 0, 0, 0, 0);
-    spr.movspr(6, OFF_RIGHT, GROUND_Y - 21); spr.movspr(7, OFF_RIGHT, GROUND_Y);
+    const x0 = dir > 0 ? OFF_LEFT : OFF_RIGHT;
+    spr.movspr(6, x0, GROUND_Y - 21); spr.movspr(7, x0, GROUND_Y);
     await sprite(6, 1); await sprite(7, 1);
-    walkLeft(6, 7, WALK_SPEED);
+    walk(6, 7, WALK_SPEED, dir);
     const gone = makeExitWatch(6, 7);
     const t0 = sched.vt;
     let frame = 0, nextFrame = sched.vt + FRAME_MS;
@@ -463,7 +477,7 @@
     while (!gone() && sched.vt - t0 < 30000) {
       if (sched.vt >= nextFrame) {
         frame = (frame + 1) % 4;
-        spr.setData(7, m.legs[frame]);
+        spr.setData(7, legs[frame]);
         nextFrame += FRAME_MS;
       }
       const ex = spr.rsppos(1, 0), ey = spr.rsppos(1, 1);

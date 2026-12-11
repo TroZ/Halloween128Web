@@ -137,7 +137,7 @@ Deno.test("HD ghost: crosses either way facing its direction, tinted (never blac
   assert(H.stage.theme.images.ghost.frames >= 1);
 });
 
-Deno.test("HD candy: five pieces in the middle 80%, all different colours, spinning 0-180 degrees a second, 3-6 s to fall", async () => {
+Deno.test("HD candy: 5-10 pieces in the middle 80%, all different colours, spinning 0-180 degrees a second, 3-6 s to fall", async () => {
   type Piece = { x: number; tint: string; spin: number; first: number; last: number; rot0: number; rot1: number };
   const pieces = new Map<string, Piece>();
   await runHD(1, 18, {
@@ -157,37 +157,88 @@ Deno.test("HD candy: five pieces in the middle 80%, all different colours, spinn
     },
   });
   const list = [...pieces.values()];
-  assertEquals(list.length, 5);
-  assertEquals(new Set(list.map((p) => p.tint)).size, 5);
+  assert(list.length >= 5 && list.length <= 10, `${list.length} pieces`);
+  assertEquals(new Set(list.map((p) => p.tint)).size, list.length, "a different colour each");
   for (const p of list) {
     assert(Math.abs(p.spin) <= 180);
     const secs = (p.last - p.first) / 1000;
     assert(secs > 2.8 && secs < 6.2, `fell in ${secs} s`);
     if (Math.abs(p.spin) > 5) assert(p.rot1 !== p.rot0, "it turned");
   }
-  assertEquals(new Set(list.map((p) => Math.round((p.last - p.first) / 250))).size, 5, "different fall times");
+  const falls = list.map((p) => p.last - p.first).sort((x, y) => x - y);
+  assert(falls.every((f, i) => i === 0 || f - falls[i - 1] > 200), `different fall times ${falls}`);
 });
 
-Deno.test("HD walkers: the cat, mummy and monster walk right to left on the bottom edge, animating", async () => {
-  const seen = new Map<string, { bottoms: Set<number>; frames: Set<number>; xs: number[]; flip: boolean }>();
-  await runHD(5, 120, {
-    jiffy({ S }) {
-      const a = S.actor("walker");
-      if (!a || !a.visible) return;
-      let w = seen.get(a.sheet);
-      if (!w) { w = { bottoms: new Set(), frames: new Set(), xs: [], flip: a.flip }; seen.set(a.sheet, w); }
-      w.bottoms.add(Math.round((a.y + S.halfSize(a).hy) * 1e6));
-      w.frames.add(a.frame);
-      w.xs.push(a.x);
+/** Run only the candy routine `runs` times; each run's pieces as {candy, tint} lists. */
+async function candyRuns(seed: number, runs: number, pictures?: number) {
+  const out: Array<Array<{ candy: number; tint: string }>> = [];
+  let seen = new Map<string, { candy: number; tint: string }>();
+  await runHD(seed, runs, {
+    setup({ H, S }) {
+      H.onlyRoutine = "candy";
+      if (pictures) {
+        const t = S.theme as { candyImages: unknown[]; sprites: { candy: { tint: boolean } } };
+        t.candyImages = Array.from({ length: pictures }, () => t.candyImages[0]);
+        t.sprites.candy = { ...t.sprites.candy, tint: false };
+      }
     },
+    jiffy({ S }) {
+      for (const a of S.actors) if (a.name.startsWith("candy") && a.visible && !seen.has(a.name)) seen.set(a.name, { candy: a.candy, tint: String(a.tint) });
+    },
+    check() { out.push([...seen.values()]); seen = new Map(); },
   });
+  return out;
+}
+
+Deno.test("HD candy: how many pieces: 5-10, or up to the number of pictures when untinted (always at least 5)", async () => {
+  // tinted (base): 5-10, a different colour each
+  const tinted = await candyRuns(3, 40);
+  const counts = tinted.map((r) => r.length);
+  assert(counts.every((n) => n >= 5 && n <= 10), String(counts));
+  assert(counts.includes(5) && counts.includes(10), `both ends happen: ${counts}`);
+  assert(tinted.every((r) => new Set(r.map((p) => p.tint)).size === r.length), "different colours");
+  // untinted: never more pieces than pictures, each a different picture
+  for (const [pictures, most] of [[7, 7], [11, 10], [3, 5]]) {
+    const runs = await candyRuns(4, 30, pictures);
+    const n = runs.map((r) => r.length);
+    assert(n.every((k) => k >= 5 && k <= most), `${pictures} pictures: ${n}`);
+    assert(n.includes(5) && n.includes(most), `${pictures} pictures, both ends happen: ${n}`);
+    if (pictures >= 5) assert(runs.every((r) => new Set(r.map((p) => p.candy)).size === r.length), "different pictures");
+    assert(runs.every((r) => r.every((p) => p.tint === "null")), "untinted");
+  }
+});
+
+Deno.test("HD walkers: the cat, mummy and monster walk either way on the bottom edge, facing their way, animating", async () => {
+  type Walk = { sheet: string; bottoms: Set<number>; frames: Set<number>; xs: number[]; flip: boolean };
+  const walks: Walk[] = [];
+  let cur: Walk | null = null;
+  for (const seed of [5, 6, 7, 8]) {
+    cur = null;
+    await runHD(seed, 120, {
+      jiffy({ S }) {
+        const a = S.actor("walker");
+        if (!a || !a.visible) { cur = null; return; }
+        if (!cur) { cur = { sheet: a.sheet, bottoms: new Set(), frames: new Set(), xs: [], flip: a.flip }; walks.push(cur); }
+        cur.bottoms.add(Math.round((a.y + S.halfSize(a).hy) * 1e6));
+        cur.frames.add(a.frame);
+        cur.xs.push(a.x);
+      },
+    });
+  }
+  const ways = new Map<string, Set<string>>();
+  for (const w of walks) {
+    const right = w.xs.at(-1)! > w.xs[0];
+    (ways.get(w.sheet) || ways.set(w.sheet, new Set()).get(w.sheet)!).add(right ? "right" : "left");
+    assertEquals([...w.bottoms], [1e6], `${w.sheet} stands on the bottom edge`);
+    assert(w.frames.size >= 4, `${w.sheet} animates`);
+    if (right) assert(w.xs[0] < 0 && w.xs.at(-1)! > 0.9, `${w.sheet} crosses from left to right`);
+    else assert(w.xs[0] > 1 && w.xs.at(-1)! < 0.1, `${w.sheet} crosses from right to left`);
+    assert(w.xs.every((x, i) => i === 0 || (right ? x >= w.xs[i - 1] : x <= w.xs[i - 1])), `${w.sheet} keeps going one way`);
+    // base's walkers are drawn facing left, so they are flipped going right
+    assertEquals(w.flip, right, `${w.sheet} faces the way it walks`);
+  }
   for (const k of ["cat", "mummy", "monster"]) {
-    const w = seen.get(k);
-    assert(w, `${k} appeared`);
-    assertEquals([...w.bottoms], [1e6], `${k} stands on the bottom edge`);
-    assert(w.frames.size >= 4, `${k} animates`);
-    assert(w.xs[0] > 1 && w.xs.at(-1)! < 0.1, `${k} crosses from right to left`);
-    assertEquals(w.flip, false, `${k} faces left as drawn`);
+    assertEquals([...(ways.get(k) || [])].sort(), ["left", "right"], `${k} walked both ways`);
   }
 });
 

@@ -49,7 +49,9 @@ PICTURES
                   walk across the bottom of the screen
   candy a ... candy z
                   falling candy, each a different picture (candy a.png,
-                  candy b.png, ... ; these may have frames too: candy a3.png)
+                  candy b.png, ... ; these may have frames too: candy a3.png).
+                  5 to 10 pieces fall each time, but no more than there are
+                  pictures (unless the candy is tinted; always at least 5)
 
   Pictures are drawn at the same scale as the theme's background (or the
   base theme's, 1280 pixels wide, if the theme has none), so draw them at

@@ -64,6 +64,18 @@ body.hd { overflow: hidden; }
 }
 #hd-bar button:disabled { opacity: 0.4; cursor: default; }
 #hd-bar button { white-space: nowrap; }
+/* A link that looks like the bar's buttons */
+#hd-bar .bar-link {
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid #3a3642;
+  border-radius: 4px;
+  padding: 4px 12px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+#hd-bar .bar-link:hover { border-color: var(--accent); }
+#hd-bar .bar-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 #hd-bar #status {
   overflow: hidden;
   text-overflow: ellipsis;

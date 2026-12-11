@@ -141,6 +141,7 @@ a { color: var(--accent); }
 /* Landing page (index.html at the repository root) */
 .landing {
   max-width: 720px;
+  margin: 0 auto;             /* centred across the window (main already centres it top to bottom) */
   text-align: center;
 }
 .landing h1 {

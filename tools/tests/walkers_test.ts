@@ -88,7 +88,7 @@ async function recordRoutine(seed: number, name: string) {
 // Black cat
 // ---------------------------------------------------------------------------
 
-Deno.test("black cat: walks right to left along the bottom, two sprites wide, dark grey", async () => {
+Deno.test("black cat: walks along the bottom, two sprites wide, dark grey", async () => {
   const { step, sprite, moves, pair } = await recordRoutine(1, "black cat");
   const on = sprite.filter((s) => (s.n === 6 || s.n === 7) && s.color !== undefined);
   assert(on.every((s) => s.color === 12), "dark grey (code 12)");
@@ -101,7 +101,44 @@ Deno.test("black cat: walks right to left along the bottom, two sprites wide, da
   assert(last(6).on === 0 && last(7).on === 0, "cat sprites switched off at the end");
   const start6 = moves.find((m) => m.n === 6)!, start7 = moves.find((m) => m.n === 7)!;
   assertEquals(start6.y, 229, "feet on the bottom screen line");
-  assert(start6.x >= 344 && start7.x === start6.x + 24, "starts just off the right edge, halves side by side");
+  assert([344, 488].includes(start6.x) && start7.x % 512 === (start6.x + 24) % 512, "starts just off an edge, halves side by side");
+});
+
+Deno.test("cat, mummy and monster walk either way (an even chance), with mirrored shapes going right", async () => {
+  const H0 = load(EXTENDED);
+  const A = H0.SPRITE_ART, spr = H0.spr;
+  const key = (b: number[]) => Array.from(b).join(",");
+  const catLeft = new Set(A.catWalk.map((f: string[]) => key(spr.fromArt(f, 0))));
+  const catRight = new Set(A.catWalk.map((f: string[]) => key(spr.mirrorData(spr.fromArt(f, 24)))));
+  const tops = { left: new Set([A.mummyTop, A.monsterTop].map((f) => key(spr.fromArt(f)))),
+    right: new Set([A.mummyTop, A.monsterTop].map((f) => key(spr.mirrorData(spr.fromArt(f))))) };
+  const ways = { cat: new Set<string>(), walker: new Set<string>() };
+  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+    for (const name of ["black cat", "mummy or monster"]) {
+      const { step, setData, moves, pair } = await recordRoutine(seed, name);
+      const s6 = moves.find((m) => m.n === 6)!, s7 = moves.find((m) => m.n === 7)!;
+      const right = s6.x !== 344;
+      const where = `seed ${seed} ${name} going ${right ? "right" : "left"}`;
+      const shapes6 = setData.filter((d) => d.n === 6).map((d) => key(d.bytes));
+      if (name === "black cat") {
+        ways.cat.add(right ? "right" : "left");
+        // going right it starts 40 px left of the screen (the front half 24 px left), through the X wrap
+        if (right) assertEquals([s6.x & 511, s7.x & 511], [488, 0], where);
+        assert(pair.every((d) => d === 24), `${where}: halves 24 px apart`);
+        assert(shapes6.every((b) => (right ? catRight : catLeft).has(b)), `${where}: shapes face the way it walks`);
+      } else {
+        ways.walker.add(right ? "right" : "left");
+        if (right) assertEquals([s6.x & 511, s7.x & 511], [0, 0], where);
+        assert(shapes6.every((b) => tops[right ? "right" : "left"].has(b)), `${where}: shapes face the way it walks`);
+      }
+      // it crossed the whole screen (the routine ends once it has been seen and has left)
+      const secs = (step.end - step.start) / 1000;
+      const [lo, hi] = name === "black cat" ? [5.5, 8] : [11, 15];
+      assert(secs > lo && secs < hi, `${where}: took ${secs.toFixed(2)} s`);
+    }
+  }
+  assertEquals([...ways.cat].sort(), ["left", "right"], "the cat walked both ways");
+  assertEquals([...ways.walker].sort(), ["left", "right"], "the mummy/monster walked both ways");
 });
 
 Deno.test("black cat: speed is between the witch and the ghost", async () => {

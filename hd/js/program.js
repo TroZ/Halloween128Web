@@ -474,14 +474,15 @@
     await eyesBackHome();
   }
 
-  /** Start a walker along the bottom of the screen, right to left. */
+  /** Start a walker along the bottom of the screen, right to left or left to right (an even chance). */
   function startWalker(sheet, speed, c128Width) {
     const a = show('walker', sheet, { animate: true });
-    face(a, -1);
+    const dir = R(2) === 1 ? -1 : 1;
+    face(a, dir);
     const { hx, hy } = S.halfSize(a);
-    a.x = 1 + hx;
+    a.x = dir > 0 ? -hx : 1 + hx;
     a.y = 1 - hy;
-    a.vx = -speedX(a, speed, c128Width);
+    a.vx = dir * speedX(a, speed, c128Width);
     a.visible = true;
     let seen = false;
     return {
@@ -495,7 +496,7 @@
   }
   function stopWalker(a) { a.vx = 0; a.visible = false; }
 
-  // Black cat: walks right to left along the bottom (C128 speed 2); the eyes follow it.
+  // Black cat: walks either way along the bottom (C128 speed 2); the eyes follow it.
   async function blackCat() {
     const { a, gone } = startWalker('cat', 2, 48);
     await cost(2 * T.SPRITE);
@@ -506,7 +507,7 @@
     await eyesBackHome();
   }
 
-  // Mummy or Frankenstein's monster: walks right to left at the witch's speed
+  // Mummy or Frankenstein's monster: walks either way at the witch's speed
   // while the eyes look around at half the speed of SHIFTY EYES.
   async function mummyOrMonster() {
     const { a, gone } = startWalker(R(2) === 1 ? 'mummy' : 'monster', 1, 24);
@@ -534,23 +535,27 @@
     await eyesBackHome();
   }
 
-  // Candy: five pieces fall from just above the top, each taking a different
-  // 3-6 s, at random places in the middle 80% of the screen. HD: each starts at
-  // a random angle and spins at a random 0-180 degrees a second (either way).
-  // Tinted candy (base) is one of each colour; untinted candy uses different
-  // pictures where the theme has enough.
-  const CANDY_COLORS = [3, 8, 6, 15, 5];          // red, yellow, green, light blue, purple
+  // Candy: 5-10 pieces fall from just above the top, each taking a different
+  // time from 3 to 6 s, at random places in the middle 80% of the screen
+  // (Extended drops five). HD: each starts at a random angle and spins at a
+  // random 0-180 degrees a second (either way). Tinted candy (base) is a
+  // different colour each; untinted candy is a different picture each, so
+  // there are no more pieces than pictures (but always at least five).
+  const CANDY_COLORS = [3, 8, 6, 15, 5, 9, 11, 14, 4, 2];  // red, yellow, green, light blue, purple, orange, pink, light green, cyan, white
+  const CANDY_MIN = 5, CANDY_MAX = 10;
   async function candy() {
     const pics = S.theme ? S.theme.candyImages.length : 0;
     if (!pics) return;
     const tint = !!S.theme.sprites.candy.tint;
-    const times = [3, 3.75, 4.5, 5.25, 6];
-    shuffle(times);
+    const most = tint ? CANDY_MAX : Math.max(CANDY_MIN, Math.min(CANDY_MAX, pics));
+    const n = CANDY_MIN - 1 + R(most - CANDY_MIN + 1);
+    const times = shuffle([...Array(n).keys()].map((i) => 3 + (3 * i) / (n - 1)));
     const order = shuffle([...Array(pics).keys()]);
+    const colours = shuffle([...CANDY_COLORS]);
     const pieces = times.map((s, i) => {
       const a = show('candy' + i, 'candy', { animate: true });
       a.candy = tint ? R(pics) - 1 : order[i % pics];
-      a.tint = tint ? colour(CANDY_COLORS[i]) : null;
+      a.tint = tint ? colour(colours[i]) : null;
       const { hx, hy } = S.halfSize(a);
       const lo = 0.1 + hx, hi = 0.9 - hx;
       a.x = hi > lo ? lo + Math.random() * (hi - lo) : 0.5;
@@ -561,7 +566,7 @@
       a.visible = true;
       return a;
     });
-    await cost(5 * T.SPRITE);
+    await cost(n * T.SPRITE);
     while (pieces.some((a) => a.visible)) {
       for (const a of pieces) {
         if (a.visible && a.y - S.halfSize(a).hy >= 1) { a.visible = false; a.vy = 0; a.spin = 0; }
